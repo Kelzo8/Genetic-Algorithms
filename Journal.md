@@ -105,9 +105,9 @@ We score every tree on the same set of training maps for the whole run, instead 
 
 - We will use Gil-Gala et al.’s three features: distance from the current city to the candidate, distance from the start city to the candidate, and distance from the current city to the centroid of the remaining cities.
 - We will also include numeric constants.
-- We will use Gil-Gala et al.’s original fitness function: the inverse of the mean tour length across the training maps.
-- Lower fitness is better because a shorter average training tour gives a larger denominator and therefore a smaller fitness value.
-- Nearest neighbour will be used only as an evaluation baseline, not in the training fitness function.
+- We will use mean GP-to-nearest-neighbour tour-length ratio across the training maps. This is the project's single intentional adaptation to Gil-Gala et al.'s inverse-mean-tour-length fitness.
+- Lower fitness is better: each GP tour is divided by that map's nearest-neighbour length, then the ratios are averaged.
+- Nearest-neighbour lengths are cached for the training maps and also provide the comparison baseline.
 
 ## Controlled experiment
 

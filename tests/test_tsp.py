@@ -55,9 +55,9 @@ def test_nearest_neighbour_tour_and_seeded_generation_are_deterministic():
     assert nearest_neighbour_tour(first) == nearest_neighbour_tour(second)
 
 
-def test_fitness_returns_mean_constructed_tour_length():
+def test_fitness_returns_nearest_neighbour_normalised_length():
     fitness = make_fitness_function([FOUR_CITIES], TERMINALS, FUNCTIONS)
-    assert math.isclose(fitness("D_cn"), 18.0)
+    assert math.isclose(fitness("D_cn"), 18.0 / 14.0)
 
 
 def test_shorter_tour_rule_receives_lower_fitness():
@@ -68,8 +68,8 @@ def test_shorter_tour_rule_receives_lower_fitness():
     longer_fitness = fitness(longer_rule)
     shorter_fitness = fitness(shorter_rule)
 
-    assert math.isclose(longer_fitness, 18.0)
-    assert math.isclose(shorter_fitness, 14.0)
+    assert math.isclose(longer_fitness, 18.0 / 14.0)
+    assert math.isclose(shorter_fitness, 1.0)
     assert shorter_fitness < longer_fitness
 
 

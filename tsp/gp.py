@@ -1,0 +1,205 @@
+import math
+import random
+import time
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+
+from GP.initialisation import ramped_half_and_half
+from GP.selection import tournament_selection
+from GP.tree import depth, get_subtree, node_paths, replace_subtree
+from GP.variation import subtree_mutation
+
+from .fitness import make_fitness_function
+from .instance import TSPInstance
+from .primitives import FUNCTIONS, tsp_terminals
+
+
+@dataclass(frozen=True)
+class TSPGPConfig:
+    """TSP settings; unspecified initialization defaults follow the GP engine.
+
+    A size-two tournament is used for the second-survivor choice.
+    """
+
+    population_size: int = 200
+    generations: int = 100
+    crossover_rate: float = 1.0
+    mutation_rate: float = 0.02
+    max_depth: int = 8
+    min_init_depth: int = 2
+    max_init_depth: int = 4
+    mutation_subtree_depth: int = 2
+    terminal_prob: float = 0.3
+    tournament_size: int = 2
+
+
+DEFAULT_TSP_GP_CONFIG = TSPGPConfig()
+
+
+@dataclass
+class TSPGPResult:
+    selected_rule: object
+    validation_fitness: float
+    best_training_fitness: float
+    generation_history: list[float] = field(default_factory=list)
+    evaluations: int = 0
+    runtime_seconds: float = 0.0
+    seed: int = 0
+    config: TSPGPConfig = DEFAULT_TSP_GP_CONFIG
+
+
+@dataclass
+class _EvolutionResult:
+    candidates: list[object]
+    best_training_fitness: float
+    generation_history: list[float]
+    evaluations: int
+
+
+def one_point_crossover(parent1, parent2, config, rng):
+    """Swap one randomly selected subtree between the parent trees."""
+    path1 = rng.choice(list(node_paths(parent1)))
+    path2 = rng.choice(list(node_paths(parent2)))
+    child1 = replace_subtree(parent1, path1, get_subtree(parent2, path2))
+    child2 = replace_subtree(parent2, path2, get_subtree(parent1, path1))
+    if depth(child1) > config.max_depth:
+        child1 = parent1
+    if depth(child2) > config.max_depth:
+        child2 = parent2
+    return child1, child2
+
+
+def breed_pair(parent1, parent2, score, terminal_set, functions, config, rng):
+    """Crossover, mutate both offspring, then apply the survivor rule."""
+    if rng.random() < config.crossover_rate:
+        child1, child2 = one_point_crossover(parent1, parent2, config, rng)
+    else:
+        child1, child2 = parent1, parent2
+
+    if rng.random() < config.mutation_rate:
+        child1 = subtree_mutation(child1, terminal_set, functions, config, rng)
+    if rng.random() < config.mutation_rate:
+        child2 = subtree_mutation(child2, terminal_set, functions, config, rng)
+
+    if score(child1) <= score(child2):
+        better_child, other_child = child1, child2
+    else:
+        better_child, other_child = child2, child1
+
+    pool = [parent1, parent2, other_child]
+    pool_fitness = [score(tree) for tree in pool]
+    second_survivor = tournament_selection(
+        pool, pool_fitness, config.tournament_size, rng
+    )
+    return better_child, second_survivor
+
+
+def _evolve(training_fitness, terminal_set, functions, seed, config):
+    rng = random.Random(seed)
+    population = ramped_half_and_half(terminal_set, functions, config, rng)
+    fitness_cache = {}
+
+    def score(tree):
+        if tree not in fitness_cache:
+            value = float(training_fitness(tree))
+            fitness_cache[tree] = math.inf if math.isnan(value) else value
+        return fitness_cache[tree]
+
+    candidates = []
+    history = []
+    for generation in range(config.generations + 1):
+        population_fitness = [score(tree) for tree in population]
+        best_index = min(range(len(population)), key=population_fitness.__getitem__)
+        candidates.append(population[best_index])
+        history.append(population_fitness[best_index])
+        if generation == config.generations:
+            break
+
+        paired = population.copy()
+        rng.shuffle(paired)
+        next_population = []
+        for index in range(0, config.population_size, 2):
+            next_population.extend(
+                breed_pair(
+                    paired[index],
+                    paired[index + 1],
+                    score,
+                    terminal_set,
+                    functions,
+                    config,
+                    rng,
+                )
+            )
+        population = next_population
+
+    return _EvolutionResult(
+        candidates=candidates,
+        best_training_fitness=min(history),
+        generation_history=history,
+        evaluations=len(fitness_cache),
+    )
+
+
+def select_validation_rule(
+    candidates: Iterable[object],
+    validation_instances: Iterable[TSPInstance],
+    terminal_set: Sequence[object],
+    functions: Mapping[str, tuple[Callable[..., object], int]],
+) -> tuple[object, float, int]:
+    """Return the rule with the lowest NN-normalised validation fitness."""
+    candidates = tuple(candidates)
+    if not candidates:
+        raise ValueError("at least one validation candidate is required")
+    validation_fitness = make_fitness_function(
+        validation_instances, terminal_set, functions
+    )
+    scores = [validation_fitness(candidate) for candidate in candidates]
+    best_index = min(range(len(candidates)), key=scores.__getitem__)
+    return candidates[best_index], scores[best_index], len(candidates)
+
+
+def run_tsp_gp(
+    training_instances: Iterable[TSPInstance],
+    validation_instances: Iterable[TSPInstance],
+    seed: int,
+    config: TSPGPConfig = DEFAULT_TSP_GP_CONFIG,
+) -> TSPGPResult:
+    """Evolve one rule and select its final form using validation instances."""
+    training_instances = tuple(training_instances)
+    validation_instances = tuple(validation_instances)
+    if not training_instances:
+        raise ValueError("training_instances must not be empty")
+    if not validation_instances:
+        raise ValueError("validation_instances must not be empty")
+    if config.population_size < 2 or config.population_size % 2:
+        raise ValueError("population_size must be a positive even number")
+    if config.generations < 1:
+        raise ValueError("generations must be positive")
+    if config.crossover_rate != 1.0:
+        raise ValueError("TSP GP requires crossover_rate=1.0")
+    if not 0.0 <= config.mutation_rate <= 1.0:
+        raise ValueError("mutation_rate must be in [0, 1]")
+    if not 1 <= config.tournament_size <= 3:
+        raise ValueError("tournament_size must be between 1 and 3")
+    if not 0 <= config.min_init_depth <= config.max_init_depth <= config.max_depth:
+        raise ValueError("initialization depths must be within max_depth")
+
+    start_time = time.perf_counter()
+    terminal_set = tsp_terminals()
+    training_fitness = make_fitness_function(
+        training_instances, terminal_set, FUNCTIONS
+    )
+    evolution = _evolve(training_fitness, terminal_set, FUNCTIONS, seed, config)
+    selected_rule, validation_score, validation_evaluations = select_validation_rule(
+        evolution.candidates, validation_instances, terminal_set, FUNCTIONS
+    )
+    return TSPGPResult(
+        selected_rule=selected_rule,
+        validation_fitness=validation_score,
+        best_training_fitness=evolution.best_training_fitness,
+        generation_history=evolution.generation_history,
+        evaluations=evolution.evaluations + validation_evaluations,
+        runtime_seconds=time.perf_counter() - start_time,
+        seed=seed,
+        config=config,
+    )
