@@ -95,7 +95,7 @@ We score every tree on the same set of training maps for the whole run, instead 
 
 ## Selected reference method
 
-- We selected Gil-Gala et al. (2023) as our primary reference method.
+- We selected Gil-Gala et al. [6] as our primary reference method.
 - We will re-implement their individual-rule GP method, not their ensemble methods.
 - Each GP individual is an expression tree that assigns a priority score to an unvisited candidate city.
 - During route construction, the candidate with the highest priority is selected, marked visited, and the features are recomputed.
@@ -133,3 +133,16 @@ We score every tree on the same set of training maps for the whole run, instead 
 - Removed outdated references to additional terminals.
 - Added speaker notes matching the current representation, evolutionary process and experimental design.
 - Remaining tasks: resolve the stated number of runs, complete references and verify implementation-specific claims.
+
+## References Added
+[3] D. L. Applegate, R. E. Bixby, V. Chvátal, and W. J. Cook, *The Traveling Salesman Problem: A Computational Study*. Princeton, NJ, USA: Princeton Univ. Press, 2006.
+
+[4] A. Arcuri and L. Briand, “A practical guide for using statistical tests to assess randomized algorithms in software engineering,” in *Proc. 33rd Int. Conf. Software Engineering (ICSE)*, 2011, pp. 1–10.
+
+[5] G. Duflo, E. Kieffer, M. R. Brust, G. Danoy, and P. Bouvry, “A GP hyper-heuristic approach for generating TSP heuristics,” in *Proc. IEEE Int. Parallel and Distributed Processing Symp. Workshops (IPDPSW)*, 2019, pp. 521–529, doi: 10.1109/IPDPSW.2019.00094.
+
+[6] F. J. Gil-Gala, M. Đurasević, M. R. Sierra, and R. Varela, “Evolving ensembles of heuristics for the travelling salesman problem,” *Natural Computing*, vol. 22, no. 4, pp. 671–684, 2023, doi: 10.1007/s11047-023-09968-9.
+
+[7] D. S. Johnson and L. A. McGeoch, “Experimental analysis of heuristics for the STSP,” in *The Traveling Salesman Problem and Its Variations*, G. Gutin and A. P. Punnen, Eds. Boston, MA, USA: Kluwer, 2002, pp. 369–443.
+
+[8] J. R. Koza, *Genetic Programming: On the Programming of Computers by Means of Natural Selection*. Cambridge, MA, USA: MIT Press, 1992.
