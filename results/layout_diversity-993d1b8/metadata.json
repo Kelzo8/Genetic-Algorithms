@@ -1,0 +1,84 @@
+{
+  "experiment": {
+    "name": "layout_diversity",
+    "conditions": [
+      {
+        "name": "A_uniform_only",
+        "training_layouts": [
+          "uniform",
+          "uniform",
+          "uniform",
+          "uniform",
+          "uniform",
+          "uniform",
+          "uniform",
+          "uniform",
+          "uniform",
+          "uniform"
+        ]
+      },
+      {
+        "name": "B_mixed",
+        "training_layouts": [
+          "uniform",
+          "uniform",
+          "uniform",
+          "uniform",
+          "uniform",
+          "clustered",
+          "clustered",
+          "clustered",
+          "clustered",
+          "clustered"
+        ]
+      }
+    ],
+    "n_runs": 30,
+    "training_sizes": [
+      20,
+      50
+    ],
+    "validation_layouts": [
+      "uniform",
+      "uniform",
+      "uniform",
+      "uniform",
+      "uniform",
+      "clustered",
+      "clustered",
+      "clustered",
+      "clustered",
+      "clustered"
+    ],
+    "validation_sizes": [
+      20,
+      50
+    ],
+    "test_layouts": [
+      "uniform",
+      "clustered"
+    ],
+    "test_sizes": [
+      50,
+      100,
+      200
+    ],
+    "test_maps_per_cell": 10,
+    "gp": {
+      "population_size": 200,
+      "generations": 100,
+      "crossover_rate": 1.0,
+      "mutation_rate": 0.02,
+      "max_depth": 8,
+      "min_init_depth": 2,
+      "max_init_depth": 4,
+      "mutation_subtree_depth": 2,
+      "terminal_prob": 0.3,
+      "tournament_size": 2
+    }
+  },
+  "started_at": "2026-12-02T16:11:06",
+  "git_commit": "993d1b81dbe30c53379abd566aac5798dbae06e2",
+  "python": "3.13.3",
+  "numpy": "2.5.5"
+}

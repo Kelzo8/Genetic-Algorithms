@@ -6,29 +6,16 @@ processes, files on disk) runs for real in a few seconds, with no mocks.
 
 import json
 import math
-from dataclasses import replace
 
 import pytest
 
-from experiments.configs import SMOKE, MapSpec
+from experiments.configs import MapSpec
 from experiments.run import run_experiment, run_job
 from GP.tree import from_json
+from helpers import TINY_EXPERIMENT as TINY
 from tsp.baselines import nearest_neighbour_tour
 from tsp.constructor import construct_tour
-from tsp.gp import TSPGPConfig
 from tsp.primitives import FUNCTIONS, tsp_terminals
-
-TINY = replace(
-    SMOKE,
-    name="tiny",
-    n_runs=2,
-    training_sizes=(8, 12),
-    validation_layouts=("uniform", "clustered"),
-    validation_sizes=(8, 12),
-    test_sizes=(15,),
-    test_maps_per_cell=1,
-    gp=TSPGPConfig(population_size=4, generations=1),
-)
 
 
 def without_runtime(record):

@@ -47,3 +47,14 @@ Each experiment writes a new directory, `results/<experiment>-<timestamp>/`:
 (one record per run: the selected rule, fitness history, and GP and
 nearest-neighbour tour lengths on every test map). Commit your code before a
 long run so the recorded commit identifies exactly what produced the results.
+
+To analyse a results directory (this also works while the experiment is still running):
+
+```bash
+python -m experiments.analyse results/<experiment>-<timestamp>
+```
+
+This prints summary and comparison tables and writes `summary.csv`,
+`comparison.csv`, `convergence.png` and `test_ratios.png` into that directory.
+The comparison uses a Wilcoxon rank-sum test with Holm correction across the
+test groups, and the Vargha–Delaney A12 effect size.
