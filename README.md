@@ -30,3 +30,20 @@ repository root:
 python -m symreg.main     # symbolic regression sanity check (seed in GP/gp_config.py)
 python -m pytest          # unit tests
 ```
+
+## TSP experiments
+
+Experiments are defined in `experiments/configs.py` and run with
+`experiments/run.py`, one process per CPU core:
+
+```bash
+python -m experiments.run smoke             # whole pipeline in about a second
+python -m experiments.run layout_diversity  # 30 runs × 2 conditions, ~30-35 min on 8 cores
+python -m experiments.run layout_diversity --runs 5 --workers 4
+```
+
+Each experiment writes a new directory, `results/<experiment>-<timestamp>/`:
+`metadata.json` (settings, git commit, library versions) and `runs.jsonl`
+(one record per run: the selected rule, fitness history, and GP and
+nearest-neighbour tour lengths on every test map). Commit your code before a
+long run so the recorded commit identifies exactly what produced the results.

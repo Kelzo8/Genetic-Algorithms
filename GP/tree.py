@@ -102,3 +102,10 @@ def replace_subtree(tree, path, new_subtree):
     )
 
     return tuple(node)
+
+
+def from_json(data):
+    """Rebuild a tree loaded from JSON, which stores tuples as lists."""
+    if isinstance(data, list):
+        return tuple(from_json(item) for item in data)
+    return data

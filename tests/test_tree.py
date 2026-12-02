@@ -1,8 +1,10 @@
 """Tests for tree evaluation and the helpers used by the variation operators."""
 
+import json
+
 import numpy as np
 
-from GP.tree import (depth, evaluate, get_subtree, node_paths,
+from GP.tree import (depth, evaluate, from_json, get_subtree, node_paths,
                      replace_subtree, size, to_string)
 
 # (x * x) + (y - 1)
@@ -55,3 +57,15 @@ def test_replace_root():
 def test_to_string():
     assert to_string(TREE) == "((x * x) + (y - 1))"
     assert to_string(('neg', 'x')) == "neg(x)"
+
+
+def test_tree_survives_a_round_trip_through_json():
+    tree = ('+', ('neg', 'D_cn'), ('/', 0.3, 'D_c'))
+
+    restored = from_json(json.loads(json.dumps(tree)))
+
+    assert restored == tree
+
+
+def test_single_terminal_tree_survives_a_round_trip_through_json():
+    assert from_json(json.loads(json.dumps('D_in'))) == 'D_in'
