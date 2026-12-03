@@ -1,4 +1,3 @@
-import math
 import random
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -9,7 +8,7 @@ from GP.selection import tournament_selection
 from GP.tree import depth, get_subtree, node_paths, replace_subtree
 from GP.variation import subtree_mutation
 
-from .fitness import make_fitness_function
+from .fitness import CachedFitness, make_fitness_function
 from .instance import TSPInstance
 from .primitives import FUNCTIONS, tsp_terminals
 
@@ -98,16 +97,17 @@ def breed_pair(parent1, parent2, score, terminal_set, functions, config, rng):
     return better_child, second_survivor
 
 
-def _evolve(training_fitness, terminal_set, functions, seed, config):
+def training_score(training_instances, terminal_set, config) -> CachedFitness:
+    """The training fitness config.fitness names, scoring each distinct tree once."""
+    return CachedFitness(make_fitness_function(
+        training_instances, terminal_set, FUNCTIONS,
+        normalise=config.fitness == "nn_ratio",
+    ))
+
+
+def _evolve(score, terminal_set, functions, seed, config):
     rng = random.Random(seed)
     population = ramped_half_and_half(terminal_set, functions, config, rng)
-    fitness_cache = {}
-
-    def score(tree):
-        if tree not in fitness_cache:
-            value = float(training_fitness(tree))
-            fitness_cache[tree] = math.inf if math.isnan(value) else value
-        return fitness_cache[tree]
 
     candidates = []
     history = []
@@ -117,7 +117,7 @@ def _evolve(training_fitness, terminal_set, functions, seed, config):
         best_index = min(range(len(population)), key=population_fitness.__getitem__)
         candidates.append(population[best_index])
         history.append(population_fitness[best_index])
-        evaluations_history.append(len(fitness_cache))
+        evaluations_history.append(len(score))
         if generation == config.generations:
             break
 
@@ -142,7 +142,7 @@ def _evolve(training_fitness, terminal_set, functions, seed, config):
         candidates=candidates,
         best_training_fitness=min(history),
         generation_history=history,
-        evaluations=len(fitness_cache),
+        evaluations=len(score),
         evaluations_history=evaluations_history,
     )
 
@@ -195,11 +195,8 @@ def run_tsp_gp(
 
     start_time = time.perf_counter()
     terminal_set = tsp_terminals()
-    training_fitness = make_fitness_function(
-        training_instances, terminal_set, FUNCTIONS,
-        normalise=config.fitness == "nn_ratio",
-    )
-    evolution = _evolve(training_fitness, terminal_set, FUNCTIONS, seed, config)
+    score = training_score(training_instances, terminal_set, config)
+    evolution = _evolve(score, terminal_set, FUNCTIONS, seed, config)
     selected_rule, validation_score, validation_evaluations = select_validation_rule(
         evolution.candidates, validation_instances, terminal_set, FUNCTIONS
     )

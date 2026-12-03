@@ -62,3 +62,27 @@ def make_fitness_function(
             return math.inf
 
     return fitness
+
+
+class CachedFitness:
+    """Score each distinct tree once; a NaN score counts as infinitely bad.
+
+    GP and random search both score trees through this, so they treat every
+    tree the same way, and len() is the number of distinct trees evaluated.
+    """
+
+    def __init__(self, fitness: Callable[[object], float]):
+        self._fitness = fitness
+        self._scores: dict[object, float] = {}
+
+    def __call__(self, tree) -> float:
+        if tree not in self._scores:
+            value = float(self._fitness(tree))
+            self._scores[tree] = math.inf if math.isnan(value) else value
+        return self._scores[tree]
+
+    def __contains__(self, tree) -> bool:
+        return tree in self._scores
+
+    def __len__(self) -> int:
+        return len(self._scores)

@@ -17,8 +17,8 @@ import time
 
 from GP.initialisation import ramped_half_and_half
 
-from .fitness import make_fitness_function
-from .gp import DEFAULT_TSP_GP_CONFIG, FITNESSES, TSPGPConfig, TSPGPResult, select_validation_rule
+from .gp import (DEFAULT_TSP_GP_CONFIG, FITNESSES, TSPGPConfig, TSPGPResult,
+                 select_validation_rule, training_score)
 from .instance import TSPInstance
 from .primitives import FUNCTIONS, tsp_terminals
 
@@ -47,30 +47,25 @@ def run_tsp_random_search(
     start_time = time.perf_counter()
     rng = random.Random(seed)
     terminal_set = tsp_terminals()
-    training_fitness = make_fitness_function(
-        training_instances, terminal_set, FUNCTIONS,
-        normalise=config.fitness == "nn_ratio",
-    )
+    score = training_score(training_instances, terminal_set, config)
 
-    scores: dict[object, float] = {}
     best_tree, best_score = None, math.inf
     candidates, history, evaluations_history = [], [], []
-    while len(scores) < budget:
-        seen_before = len(scores)
+    while len(score) < budget:
+        seen_before = len(score)
         for tree in ramped_half_and_half(terminal_set, FUNCTIONS, config, rng):
-            if tree in scores:
+            if tree in score:
                 continue
-            value = float(training_fitness(tree))
-            scores[tree] = math.inf if math.isnan(value) else value
-            if best_tree is None or scores[tree] < best_score:
-                best_tree, best_score = tree, scores[tree]
-            if len(scores) == budget:
+            value = score(tree)
+            if best_tree is None or value < best_score:
+                best_tree, best_score = tree, value
+            if len(score) == budget:
                 break
-        if len(scores) == seen_before:
+        if len(score) == seen_before:
             break  # every tree this block could make has been seen
         candidates.append(best_tree)
         history.append(best_score)
-        evaluations_history.append(len(scores))
+        evaluations_history.append(len(score))
 
     unique_candidates = list(dict.fromkeys(candidates))
     selected_rule, validation_score, validation_evaluations = select_validation_rule(
@@ -81,7 +76,7 @@ def run_tsp_random_search(
         validation_fitness=validation_score,
         best_training_fitness=best_score,
         generation_history=history,
-        evaluations=len(scores) + validation_evaluations,
+        evaluations=len(score) + validation_evaluations,
         runtime_seconds=time.perf_counter() - start_time,
         seed=seed,
         config=config,

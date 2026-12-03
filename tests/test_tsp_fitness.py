@@ -3,7 +3,7 @@ import math
 import tsp.fitness as tsp_fitness
 from tsp.baselines import nearest_neighbour_tour
 from tsp.constructor import construct_tour
-from tsp.fitness import make_fitness_function
+from tsp.fitness import CachedFitness, make_fitness_function
 from tsp.instance import TSPInstance
 from tsp.primitives import FUNCTIONS
 
@@ -55,3 +55,33 @@ def test_unnormalised_fitness_is_the_mean_raw_tour_length():
     fitness = make_fitness_function(MAPS, TERMINALS, FUNCTIONS, normalise=False)
 
     assert math.isclose(fitness(("neg", "D_cn")), 12.0)
+
+
+# --- Scoring each distinct tree once -----------------------------------------
+
+def test_each_distinct_tree_is_scored_once():
+    scored = []
+
+    def fitness(tree):
+        scored.append(tree)
+        return 1.0
+
+    score = CachedFitness(fitness)
+    for tree in ["D_cn", ("neg", "D_cn"), "D_cn", ("neg", "D_cn")]:
+        score(tree)
+
+    assert scored == ["D_cn", ("neg", "D_cn")]
+    assert len(score) == 2
+    assert "D_cn" in score and "D_in" not in score
+
+
+def test_a_cached_score_matches_the_fitness_function():
+    fitness = make_fitness_function(MAPS, TERMINALS, FUNCTIONS)
+
+    assert CachedFitness(fitness)("D_in") == fitness("D_in")
+
+
+def test_a_nan_score_counts_as_infinitely_bad():
+    score = CachedFitness(lambda tree: math.nan)
+
+    assert score("D_cn") == math.inf
