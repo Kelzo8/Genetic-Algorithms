@@ -5,12 +5,17 @@ the maps produced, so a change to configs.py cannot silently break them.
 """
 
 from collections import Counter
+from dataclasses import asdict
 
 import numpy as np
 import pytest
 
 from experiments.configs import (
+    GP_STUDY,
     LAYOUT_DIVERSITY,
+    Condition,
+    ExperimentConfig,
+    gp_config,
     test_maps as make_test_maps,
     training_maps,
     validation_maps,
@@ -120,3 +125,50 @@ def test_test_set_has_ten_maps_for_every_layout_and_size():
 def test_run_seeds_outside_the_supported_range_are_rejected(run_seed):
     with pytest.raises(ValueError):
         training_maps(LAYOUT_DIVERSITY, MIXED, run_seed)
+
+
+# --- The GP study: baseline, sensitivity and ablation ---------------------
+
+def test_every_gp_study_condition_trains_on_the_same_maps():
+    first, *others = [
+        coordinates(training_maps(GP_STUDY, condition, run_seed=5))
+        for condition in GP_STUDY.conditions
+    ]
+
+    for maps in others:
+        assert all(np.array_equal(a, b) for a, b in zip(first, maps, strict=True))
+
+
+def test_gp_study_reference_matches_condition_a_of_the_main_experiment():
+    reference = GP_STUDY.condition(GP_STUDY.reference)
+    condition_a = LAYOUT_DIVERSITY.conditions[0]
+
+    assert reference.training_layouts == condition_a.training_layouts
+    assert gp_config(GP_STUDY, reference) == LAYOUT_DIVERSITY.gp
+
+
+def test_each_gp_study_variant_changes_exactly_one_setting():
+    default = asdict(gp_config(GP_STUDY, GP_STUDY.condition(GP_STUDY.reference)))
+    variants = [c for c in GP_STUDY.conditions
+                if c.method == "gp" and c.name != GP_STUDY.reference]
+
+    for condition in variants:
+        changed = {key for key, value in asdict(gp_config(GP_STUDY, condition)).items()
+                   if default[key] != value}
+        assert len(changed) == 1, (condition.name, changed)
+
+
+def test_random_search_needs_a_budget():
+    with pytest.raises(ValueError):
+        Condition("rs", ("uniform",), method="random_search")
+
+
+def test_unknown_methods_are_rejected():
+    with pytest.raises(ValueError):
+        Condition("hc", ("uniform",), method="hill_climber")
+
+
+def test_the_reference_must_be_one_of_the_conditions():
+    with pytest.raises(ValueError):
+        ExperimentConfig(name="x", conditions=(Condition("a", ("uniform",)),),
+                         reference="b")

@@ -15,7 +15,10 @@ from experiments.analyse import (
     analyse,
     compare,
     compare_with_baseline,
+    comparison_pairs,
+    condition_colours,
     convergence,
+    convergence_conditions,
     describe,
     group_ratios,
     holm,
@@ -25,7 +28,7 @@ from experiments.analyse import (
 )
 from experiments.configs import MapSpec
 from experiments.run import run_experiment, run_job
-from helpers import TINY_EXPERIMENT
+from helpers import TINY_EXPERIMENT, TINY_STUDY
 from tsp.baselines import nearest_insertion_tour
 
 
@@ -212,6 +215,55 @@ def test_nearest_insertion_refuses_maps_that_no_longer_match_the_record():
 
     with pytest.raises(ValueError):
         nearest_insertion_ratios(record)
+
+
+# --- Studies with many conditions ----------------------------------------
+
+def test_conditions_are_compared_with_the_reference_when_one_is_set():
+    assert comparison_pairs(["ref", "a", "b"], "ref") == [("ref", "a"), ("ref", "b")]
+
+
+def test_every_pair_is_compared_when_there_is_no_reference():
+    assert comparison_pairs(["x", "a", "b"], None) == [("x", "a"), ("x", "b"), ("a", "b")]
+
+
+def test_convergence_by_evaluations_follows_the_best_fitness_found_so_far():
+    first = make_record("A", 0, {}, history=[1.0, 1.1])   # worse later: best stays 1.0
+    first["evaluations_history"] = [10, 20]
+    second = make_record("A", 1, {}, history=[0.9, 0.7])
+    second["evaluations_history"] = [10, 30]
+
+    curves = convergence([first, second], ["A"])["A"]
+
+    assert curves["x"] == [10, 20, 30]
+    assert curves["median"] == pytest.approx([0.95, 0.95, 0.85])
+
+
+def test_runs_trained_with_another_fitness_are_left_out_of_the_convergence_plot():
+    default = make_record("gp", 0, {})
+    default["config"] = {"fitness": "nn_ratio"}
+    ablation = make_record("raw", 0, {})
+    ablation["config"] = {"fitness": "mean_length"}
+
+    assert convergence_conditions([default, ablation], ["gp", "raw"]) == ["gp"]
+
+
+def test_figures_give_up_to_eight_conditions_distinct_colours():
+    colours = condition_colours([f"c{i}" for i in range(8)])
+
+    assert len(set(colours.values())) == 8
+    with pytest.raises(ValueError):
+        condition_colours([f"c{i}" for i in range(9)])
+
+
+def test_a_study_is_compared_with_its_reference_condition(tmp_path):
+    results = run_experiment(TINY_STUDY, tmp_path / "results", workers=1, quiet=True)
+
+    analyse(results, quiet=True)
+
+    with open(results / "comparison.csv") as file:
+        pairs = {(row["first"], row["second"]) for row in csv.DictReader(file)}
+    assert pairs == {("gp", "gp_population_6"), ("gp", "random_search")}
 
 
 # --- End to end ---------------------------------------------------------

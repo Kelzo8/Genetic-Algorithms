@@ -1,6 +1,7 @@
 import math
 
 import numpy as np
+import pytest
 
 from tsp.gp import (
     DEFAULT_TSP_GP_CONFIG,
@@ -74,3 +75,31 @@ def test_same_seed_produces_same_gp_result():
     assert first.seed == second.seed == 17
     assert first.config == second.config == config
     assert len(first.generation_history) == config.generations + 1
+
+
+def test_mean_length_fitness_trains_on_raw_tour_lengths():
+    config = TSPGPConfig(population_size=4, generations=1, fitness="mean_length")
+
+    result = run_tsp_gp([INSTANCE], [INSTANCE], seed=0, config=config)
+
+    assert result.best_training_fitness >= 14.0  # the optimal tour is 14 long
+    assert result.validation_fitness <= 1.5      # validation stays NN-normalised
+
+
+def test_unknown_fitness_is_rejected():
+    config = TSPGPConfig(population_size=4, generations=1, fitness="shortest")
+
+    with pytest.raises(ValueError):
+        run_tsp_gp([INSTANCE], [INSTANCE], seed=0, config=config)
+
+
+def test_evaluation_history_counts_training_evaluations_per_generation():
+    config = TSPGPConfig(population_size=6, generations=3)
+
+    result = run_tsp_gp([INSTANCE], [INSTANCE], seed=0, config=config)
+
+    history = result.evaluations_history
+    assert len(history) == config.generations + 1
+    assert history == sorted(history)
+    # the total adds one validation evaluation per generation's candidate
+    assert result.evaluations == history[-1] + config.generations + 1

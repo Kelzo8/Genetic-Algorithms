@@ -3,6 +3,7 @@
     python -m experiments.run smoke                  # check the pipeline (seconds)
     python -m experiments.run layout_diversity       # the full study
     python -m experiments.run layout_diversity --runs 5 --workers 4
+    python -m experiments.run gp_study --resume results/gp_study-...  # after an interruption
 
 Results go to a new directory (default results/<experiment>-<timestamp>/):
   metadata.json  the experiment settings, git commit and library versions
@@ -31,17 +32,30 @@ from tsp.baselines import nearest_neighbour_tour
 from tsp.constructor import construct_tour
 from tsp.gp import run_tsp_gp
 from tsp.primitives import FUNCTIONS, tsp_terminals
+from tsp.random_search import run_tsp_random_search
 
-from .configs import EXPERIMENTS, ExperimentConfig, test_maps, training_maps, validation_maps
+from .configs import (
+    EXPERIMENTS,
+    ExperimentConfig,
+    gp_config,
+    test_maps,
+    training_maps,
+    validation_maps,
+)
 
 
 def run_job(experiment: ExperimentConfig, condition_name: str, seed: int) -> dict:
     """Evolve one rule and measure it on every test map; return a JSON-ready record."""
     condition = experiment.condition(condition_name)
+    config = gp_config(experiment, condition)
     training = [spec.build() for spec in training_maps(experiment, condition, seed)]
     validation = [spec.build() for spec in validation_maps(experiment)]
 
-    result = run_tsp_gp(training, validation, seed=seed, config=experiment.gp)
+    if condition.method == "random_search":
+        result = run_tsp_random_search(training, validation, seed=seed,
+                                       budget=condition.budget, config=config)
+    else:
+        result = run_tsp_gp(training, validation, seed=seed, config=config)
 
     terminals = tsp_terminals()
     test_results = []
@@ -59,6 +73,8 @@ def run_job(experiment: ExperimentConfig, condition_name: str, seed: int) -> dic
     return {
         "experiment": experiment.name,
         "condition": condition_name,
+        "method": condition.method,
+        "config": asdict(config),
         "seed": seed,
         "rule": result.selected_rule,
         "rule_text": to_string(result.selected_rule),
@@ -66,6 +82,7 @@ def run_job(experiment: ExperimentConfig, condition_name: str, seed: int) -> dic
         "validation_fitness": result.validation_fitness,
         "generation_history": result.generation_history,
         "evaluations": result.evaluations,
+        "evaluations_history": result.evaluations_history,
         "runtime_seconds": result.runtime_seconds,
         "test": test_results,
     }
@@ -94,28 +111,63 @@ def _metadata(experiment: ExperimentConfig) -> dict:
     }
 
 
+def _finished_runs(runs_path: Path) -> list[str]:
+    """Complete record lines in runs.jsonl; a line cut off mid-write is dropped."""
+    lines = []
+    for line in runs_path.read_text().splitlines():
+        try:
+            json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        lines.append(line)
+    return lines
+
+
+def _prepare_resume(experiment: ExperimentConfig, out_dir: Path) -> set[tuple[str, int]]:
+    """Check out_dir holds this experiment; return the (condition, seed) pairs done."""
+    metadata_path = out_dir / "metadata.json"
+    metadata = json.loads(metadata_path.read_text())
+    if metadata["experiment"] != json.loads(json.dumps(asdict(experiment))):
+        raise ValueError(f"{out_dir} holds results of a different experiment definition")
+    metadata.setdefault("resumed_at", []).append(datetime.now().isoformat(timespec="seconds"))
+    metadata_path.write_text(json.dumps(metadata, indent=2))
+
+    runs_path = out_dir / "runs.jsonl"
+    lines = _finished_runs(runs_path) if runs_path.exists() else []
+    runs_path.write_text("".join(line + "\n" for line in lines))
+    return {(r["condition"], r["seed"]) for r in map(json.loads, lines)}
+
+
 def run_experiment(
     experiment: ExperimentConfig,
     out_dir: Path,
     workers: int | None = None,
     quiet: bool = False,
+    resume: bool = False,
 ) -> Path:
     """Run every (condition, seed) pair and write the results to out_dir.
 
-    out_dir must not exist yet, so earlier results are never overwritten.
+    out_dir must not exist yet, so earlier results are never overwritten,
+    unless resume=True: then out_dir must hold this same experiment, and only
+    the runs not yet recorded are run and appended.
     workers=None uses every CPU core; workers=1 runs in this process.
     """
     out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=False)
-    (out_dir / "metadata.json").write_text(json.dumps(_metadata(experiment), indent=2))
+    if resume:
+        done = _prepare_resume(experiment, out_dir)
+    else:
+        out_dir.mkdir(parents=True, exist_ok=False)
+        (out_dir / "metadata.json").write_text(json.dumps(_metadata(experiment), indent=2))
+        done = set()
 
     jobs = [
         (condition.name, seed)
         for condition in experiment.conditions
         for seed in range(experiment.n_runs)
+        if (condition.name, seed) not in done
     ]
 
-    with open(out_dir / "runs.jsonl", "w") as runs_file:
+    with open(out_dir / "runs.jsonl", "a") as runs_file:
         def save(done: int, record: dict) -> None:
             runs_file.write(json.dumps(record) + "\n")
             runs_file.flush()
@@ -144,15 +196,17 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--runs", type=int, help="override the number of seeded runs")
     parser.add_argument("--workers", type=int, help="worker processes (default: all cores)")
     parser.add_argument("--out", type=Path, help="results directory (must not exist)")
+    parser.add_argument("--resume", type=Path, metavar="DIR",
+                        help="finish an interrupted run of this experiment in DIR")
     args = parser.parse_args(argv)
 
     experiment = EXPERIMENTS[args.experiment]
     if args.runs is not None:
         experiment = replace(experiment, n_runs=args.runs)
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    out_dir = args.out or Path("results") / f"{experiment.name}-{timestamp}"
+    out_dir = args.resume or args.out or Path("results") / f"{experiment.name}-{timestamp}"
 
-    run_experiment(experiment, out_dir, workers=args.workers)
+    run_experiment(experiment, out_dir, workers=args.workers, resume=args.resume is not None)
     print(f"\nResults written to {out_dir}")
 
 

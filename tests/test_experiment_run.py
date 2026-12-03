@@ -13,6 +13,7 @@ from experiments.configs import MapSpec
 from experiments.run import run_experiment, run_job
 from GP.tree import from_json
 from helpers import TINY_EXPERIMENT as TINY
+from helpers import TINY_STUDY
 from tsp.baselines import nearest_neighbour_tour
 from tsp.constructor import construct_tour
 from tsp.primitives import FUNCTIONS, tsp_terminals
@@ -82,3 +83,38 @@ def test_experiment_refuses_to_overwrite_earlier_results(tmp_path):
 
     with pytest.raises(FileExistsError):
         run_experiment(TINY, existing, workers=1, quiet=True)
+
+
+def test_a_condition_can_override_the_experiment_gp_settings():
+    record = run_job(TINY_STUDY, "gp_population_6", seed=0)
+
+    assert record["config"]["population_size"] == 6
+
+
+def test_a_random_search_condition_runs_random_search_to_its_budget():
+    record = run_job(TINY_STUDY, "random_search", seed=0)
+
+    assert record["method"] == "random_search"
+    assert record["evaluations_history"][-1] == 13  # tiny GP makes at most 8
+
+
+def test_resuming_runs_only_the_jobs_that_have_not_finished(tmp_path):
+    out_dir = run_experiment(TINY_STUDY, tmp_path / "results", workers=1, quiet=True)
+    runs = out_dir / "runs.jsonl"
+    finished = runs.read_text().splitlines()[:2]
+    runs.write_text("\n".join(finished) + "\n" + '{"condition": "gp", "se')  # cut off mid-write
+
+    run_experiment(TINY_STUDY, out_dir, workers=1, quiet=True, resume=True)
+
+    lines = runs.read_text().splitlines()
+    pairs = [(r["condition"], r["seed"]) for r in map(json.loads, lines)]
+    assert sorted(pairs) == sorted(
+        (c.name, seed) for c in TINY_STUDY.conditions for seed in range(TINY_STUDY.n_runs))
+    assert lines[:2] == finished  # earlier runs kept as they were
+
+
+def test_resuming_refuses_a_different_experiment(tmp_path):
+    out_dir = run_experiment(TINY, tmp_path / "results", workers=1, quiet=True)
+
+    with pytest.raises(ValueError):
+        run_experiment(TINY_STUDY, out_dir, workers=1, quiet=True, resume=True)

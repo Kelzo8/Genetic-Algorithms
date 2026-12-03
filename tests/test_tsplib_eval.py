@@ -17,7 +17,7 @@ from experiments.tsplib_eval import (
     evaluate_rules,
     summarise_tsplib,
 )
-from helpers import TINY_EXPERIMENT
+from helpers import TINY_EXPERIMENT, TINY_STUDY
 from tsp.constructor import construct_tour
 from tsp.primitives import FUNCTIONS, tsp_terminals
 from tsp.tsplib import fit_to_square, load_problems, tsplib_length
@@ -122,3 +122,13 @@ def test_analysis_writes_tables_and_a_figure(tiny_results):
     assert instances == {"eil51", "berlin52", "all"}
     assert (tiny_results / "tsplib_comparison.csv").exists()
     assert (tiny_results / "tsplib_gaps.png").stat().st_size > 0
+
+
+def test_tsplib_study_is_compared_with_its_reference_condition(tmp_path):
+    results = run_experiment(TINY_STUDY, tmp_path / "results", workers=1, quiet=True)
+
+    analyse_tsplib(results, SMALL_PROBLEMS, quiet=True)
+
+    with open(results / "tsplib_comparison.csv") as file:
+        pairs = {(row["first"], row["second"]) for row in csv.DictReader(file)}
+    assert pairs == {("gp", "gp_population_6"), ("gp", "random_search")}

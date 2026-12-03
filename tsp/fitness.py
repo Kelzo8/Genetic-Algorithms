@@ -19,13 +19,21 @@ def make_fitness_function(
     training_instances: Iterable[TSPInstance],
     terminals: Sequence[object],
     functions: Mapping[str, tuple[Callable[..., object], int]],
+    normalise: bool = True,
 ) -> Callable[[object], float]:
-    """Return mean GP/NN ratio, adapting the paper's reciprocal-length fitness."""
+    """Return mean GP/NN ratio, adapting the paper's reciprocal-length fitness.
+
+    normalise=False gives the mean raw tour length instead, which ranks rules
+    the same way as Gil-Gala et al.'s reciprocal of mean length (the ablation).
+    """
     instances = tuple(training_instances)
     if not instances:
         raise ValueError("training_instances must not be empty")
     nearest_lengths = []
     for instance in instances:
+        if not normalise:
+            nearest_lengths.append(1.0)
+            continue
         try:
             length = instance.tour_length(nearest_neighbour_tour(instance))
         except (ArithmeticError, IndexError, TypeError, ValueError):

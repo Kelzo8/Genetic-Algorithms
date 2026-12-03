@@ -22,7 +22,6 @@ averages each run's gaps over every instance.
 from __future__ import annotations
 
 import argparse
-import itertools
 from pathlib import Path
 
 import matplotlib
@@ -45,11 +44,13 @@ from .analyse import (  # noqa: E402
     REFERENCE_GREY,
     TEXT_INK,
     a12_magnitude,
+    comparison_pairs,
     condition_colours,
     condition_order,
     describe,
     holm,
     load_runs,
+    read_metadata,
     style_axes,
     vargha_delaney_a12,
     write_csv,
@@ -165,7 +166,7 @@ def plot_tsplib_gaps(rows, conditions, path: Path) -> None:
     colours = condition_colours(conditions)
     nn_gaps, ni_gaps = _baseline_gaps(rows, "nn_length"), _baseline_gaps(rows, "ni_length")
     width = 0.8 / len(conditions)
-    fig, ax = plt.subplots(figsize=(13, 4.8))
+    fig, ax = plt.subplots(figsize=(13, 4.8) if len(conditions) <= 2 else (18, 5.5))
     for k, condition in enumerate(conditions):
         gaps = _gaps_by_instance(rows, condition)
         positions = [i + (k - (len(conditions) - 1) / 2) * width for i in range(len(instances))]
@@ -208,10 +209,10 @@ def plot_tsplib_gaps(rows, conditions, path: Path) -> None:
 
 
 def _print_tables(summary, comparisons) -> None:
-    print(f"{'condition':<17}{'instance':<10}{'n':>5}{'NN':>8}{'NI':>8}{'best':>8}"
+    print(f"{'condition':<22}{'instance':<10}{'n':>5}{'NN':>8}{'NI':>8}{'best':>8}"
           f"{'median':>8}{'worst':>8}  beat NN  beat NI")
     for row in summary:
-        print(f"{row['condition']:<17}{row['instance']:<10}{str(row['n_cities']):>5}"
+        print(f"{row['condition']:<22}{row['instance']:<10}{str(row['n_cities']):>5}"
               + "".join(f"{row[k] * 100:>7.1f}%" for k in
                         ("nn_gap", "ni_gap", "best_gap", "median_gap", "worst_gap"))
               + f"  {row['runs_better_than_nn']:>3}/{row['n']:<3}"
@@ -237,8 +238,9 @@ def analyse_tsplib(results_dir: Path, problems: list[TSPLIBProblem] | None = Non
     rows = evaluate_rules(records, problems if problems is not None else load_problems())
 
     summary = summarise_tsplib(rows, conditions)
+    reference = read_metadata(results_dir).get("experiment", {}).get("reference")
     comparisons = {(a, b): compare_tsplib(rows, a, b)
-                   for a, b in itertools.combinations(conditions, 2)}
+                   for a, b in comparison_pairs(conditions, reference)}
 
     write_csv(results_dir / "tsplib_runs.csv", rows)
     write_csv(results_dir / "tsplib_summary.csv", summary)

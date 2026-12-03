@@ -38,9 +38,48 @@ Experiments are defined in `experiments/configs.py` and run with
 
 ```bash
 python -m experiments.run smoke             # whole pipeline in about a second
-python -m experiments.run layout_diversity  # 30 runs × 2 conditions, ~30-35 min on 8 cores
+python -m experiments.run layout_diversity  # 30 runs × 2 conditions, about 1 hour on 8 cores
+python -m experiments.run gp_study_smoke    # the GP study's pipeline in seconds
+python -m experiments.run gp_study          # 30 runs × 7 conditions, about 4 hours on 8 cores
 python -m experiments.run layout_diversity --runs 5 --workers 4
+python -m experiments.run gp_study --resume results/gp_study-<timestamp>  # after an interruption
 ```
+
+The experiments (all defined in `experiments/configs.py`):
+
+- `layout_diversity`: the main question. Condition A trains on 10 uniform
+  maps, condition B on 5 uniform + 5 clustered; both are tested on unseen
+  uniform and clustered maps of 50, 100 and 200 cities.
+- `gp_study`: GP against random search with the same evaluation budget
+  (14,480 distinct trees, the mean used by condition A's GP runs), a
+  sensitivity study (population 100 / 400, mutation rate 0.1, maximum depth
+  17) and an ablation (training on raw mean tour length, Gil-Gala et al.'s
+  original fitness, instead of the NN-normalised ratio). All conditions train
+  on condition A's maps and are compared with `gp_default`, which is the same
+  as condition A.
+
+To add or change a configuration, edit `experiments/configs.py`: each
+`Condition` can set its own `TSPGPConfig` (population, generations, mutation
+rate, depth limits, fitness) or use `method="random_search"` with a `budget`.
+
+### Reproducing our results
+
+Every run is reproducible from its seed. Run `r` of every condition uses
+seed `r` (0-29) for GP and its training maps; validation and test maps have
+fixed seeds (see the top of `experiments/configs.py`). Each results
+directory's `metadata.json` records the settings and the git commit that
+produced it. To reproduce a results directory, check out that commit and run
+the same experiment, then the analysis:
+
+```bash
+git checkout <commit from metadata.json>
+python -m experiments.run layout_diversity
+python -m experiments.analyse results/layout_diversity-<timestamp>
+python -m experiments.tsplib_eval results/layout_diversity-<timestamp>
+```
+
+The records should match the committed `runs.jsonl` exactly, apart from
+`runtime_seconds`.
 
 Each experiment writes a new directory, `results/<experiment>-<timestamp>/`:
 `metadata.json` (settings, git commit, library versions) and `runs.jsonl`

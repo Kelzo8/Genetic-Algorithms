@@ -45,8 +45,12 @@ from .configs import MapSpec  # noqa: E402
 
 ALL_MAPS = "all"
 
-# Slide colours (teal, coral); checked for colour-blind separation.
+# Two conditions: the slide colours (teal, coral). More: a categorical palette
+# whose order keeps neighbouring boxes and lines apart for colour-blind
+# readers. Both were checked with a colour-blindness validator.
 CONDITION_COLOURS = ("#2A9D8F", "#E76F51")
+MANY_CONDITION_COLOURS = ("#257de0", "#f47230", "#00b894", "#f2a600",
+                          "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
 REFERENCE_GREY = "#8A8A8A"
 TEXT_INK = "#264653"
 
@@ -200,24 +204,62 @@ def compare_with_baseline(records, conditions, baseline: dict[str, float]) -> li
     ]
 
 
-def convergence(records, conditions) -> dict[str, dict[str, list[float]]]:
-    """Median and quartiles of the best training fitness at each generation."""
+def convergence(records, conditions) -> dict[str, dict]:
+    """Median and quartiles of training fitness, per condition.
+
+    If every run recorded evaluations_history, x is the number of training
+    evaluations and y the best fitness found so far, so methods and population
+    sizes that use different numbers of evaluations per generation share one
+    axis (a run that has finished keeps its final value). Otherwise x is the
+    generation and y the best fitness in that generation.
+    """
     curves = {}
     for condition in conditions:
-        histories = np.array([r["generation_history"] for r in records
-                              if r["condition"] == condition], dtype=float)
-        q1, median, q3 = np.percentile(histories, [25, 50, 75], axis=0)
-        curves[condition] = {"median": median.tolist(), "q1": q1.tolist(),
-                             "q3": q3.tolist()}
+        runs = [r for r in records if r["condition"] == condition]
+        by_evaluations = all("evaluations_history" in r for r in runs)
+        if by_evaluations:
+            x = sorted({e for r in runs for e in r["evaluations_history"]})
+            values = []
+            for run in runs:
+                best = np.minimum.accumulate(np.asarray(run["generation_history"], dtype=float))
+                index = np.searchsorted(run["evaluations_history"], x, side="right") - 1
+                values.append(np.where(index >= 0, best[np.clip(index, 0, None)], np.nan))
+            q1, median, q3 = np.nanpercentile(np.array(values), [25, 50, 75], axis=0)
+        else:
+            values = np.array([r["generation_history"] for r in runs], dtype=float)
+            x = list(range(values.shape[1]))
+            q1, median, q3 = np.percentile(values, [25, 50, 75], axis=0)
+        curves[condition] = {"x": list(x), "median": median.tolist(), "q1": q1.tolist(),
+                             "q3": q3.tolist(), "by_evaluations": by_evaluations}
     return curves
+
+
+def _training_fitness(record) -> str:
+    return record.get("config", {}).get("fitness", "nn_ratio")
+
+
+def convergence_conditions(records, conditions) -> list[str]:
+    """Conditions trained on the NN-normalised fitness. Others (the raw-length
+    ablation) are on a different scale, so they cannot share the plot."""
+    return [c for c in conditions
+            if all(_training_fitness(r) == "nn_ratio" for r in records if r["condition"] == c)]
+
+
+def comparison_pairs(conditions, reference: str | None) -> list[tuple[str, str]]:
+    """Compare every condition with the reference, or every pair if there is none."""
+    if reference is not None:
+        return [(reference, c) for c in conditions if c != reference]
+    return list(itertools.combinations(conditions, 2))
 
 
 # --- Figures ----------------------------------------------------------------
 
 def condition_colours(conditions) -> dict[str, str]:
-    if len(conditions) > len(CONDITION_COLOURS):
-        raise ValueError(f"figures support at most {len(CONDITION_COLOURS)} conditions")
-    return dict(zip(conditions, CONDITION_COLOURS))
+    """A fixed colour per condition, in the order the experiment defines them."""
+    palette = CONDITION_COLOURS if len(conditions) <= 2 else MANY_CONDITION_COLOURS
+    if len(conditions) > len(palette):
+        raise ValueError(f"figures support at most {len(palette)} conditions")
+    return dict(zip(conditions, palette))
 
 
 def style_axes(ax) -> None:
@@ -236,32 +278,44 @@ def _reference_line(ax, label_side: str = "right") -> None:
                 color=REFERENCE_GREY, fontsize=9)
 
 
-def plot_convergence(records, conditions, path: Path) -> None:
-    curves = convergence(records, conditions)
-    colours = condition_colours(conditions)
-    fig, ax = plt.subplots(figsize=(8, 4.5))
-    for condition in conditions:
+def plot_convergence(records, conditions, path: Path, shared_maps: bool = False) -> None:
+    """shared_maps: every condition trains on the same maps, so their training
+    fitness can be compared directly."""
+    colours = condition_colours(conditions)  # same colours as the other figures
+    shown = convergence_conditions(records, conditions)
+    curves = convergence(records, shown)
+    by_evaluations = all(curves[c]["by_evaluations"] for c in shown)
+    fig, ax = plt.subplots(figsize=(8, 4.5) if len(conditions) <= 2 else (10, 5.5))
+    for condition in shown:
         curve = curves[condition]
-        generations = range(len(curve["median"]))
-        ax.fill_between(generations, curve["q1"], curve["q3"],
-                        color=colours[condition], alpha=0.2, linewidth=0)
-        ax.plot(generations, curve["median"], color=colours[condition],
+        ax.fill_between(curve["x"], curve["q1"], curve["q3"],
+                        color=colours[condition], alpha=0.2 if len(shown) <= 2 else 0.1,
+                        linewidth=0)
+        ax.plot(curve["x"], curve["median"], color=colours[condition],
                 linewidth=2, label=condition)
-        ax.annotate(condition, xy=(generations[-1], curve["median"][-1]),
-                    xytext=(4, 0), textcoords="offset points", va="center",
-                    color=TEXT_INK, fontsize=9)
+        if len(shown) <= 2:
+            ax.annotate(condition, xy=(curve["x"][-1], curve["median"][-1]),
+                        xytext=(4, 0), textcoords="offset points", va="center",
+                        color=TEXT_INK, fontsize=9)
     _reference_line(ax)
     style_axes(ax)
     n_runs = len(records) // max(len(conditions), 1)
     runs = "1 run" if n_runs == 1 else f"{n_runs} runs"
-    ax.set_title(f"Best training fitness per generation (median and IQR, {runs})",
+    what = "found so far" if by_evaluations else "per generation"
+    ax.set_title(f"Best training fitness {what} (median and IQR, {runs})",
                  color=TEXT_INK, loc="left")
-    fig.text(0.01, 0.01, "Each condition trains on different maps, so the curves show "
-             "convergence, not which condition is better.", fontsize=8, color=TEXT_INK)
-    ax.set_xlabel("Generation", color=TEXT_INK)
+    notes = [] if shared_maps else [
+        "Each condition trains on different maps, so the curves show "
+        "convergence, not which condition is better."]
+    hidden = [c for c in conditions if c not in shown]
+    if hidden:
+        notes.append(f"Not shown (trained with a different fitness scale): {', '.join(hidden)}.")
+    for line, note in enumerate(notes):
+        fig.text(0.01, 0.01 + 0.03 * (len(notes) - 1 - line), note, fontsize=8, color=TEXT_INK)
+    ax.set_xlabel("Training evaluations" if by_evaluations else "Generation", color=TEXT_INK)
     ax.set_ylabel("Mean GP / NN tour length\non training maps", color=TEXT_INK)
     ax.legend(frameon=False, loc="upper right", bbox_to_anchor=(1.0, 0.93))
-    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    fig.tight_layout(rect=(0, 0.04 * len(notes), 1, 1))
     fig.savefig(path, dpi=150)
     plt.close(fig)
 
@@ -271,7 +325,7 @@ def plot_test_ratios(records, conditions, path: Path, baseline=None) -> None:
     colours = condition_colours(conditions)
     groups = list(table[conditions[0]])
     width = 0.8 / len(conditions)
-    fig, ax = plt.subplots(figsize=(10, 4.5))
+    fig, ax = plt.subplots(figsize=(10, 4.5) if len(conditions) <= 2 else (15, 5.5))
     for k, condition in enumerate(conditions):
         positions = [g + (k - (len(conditions) - 1) / 2) * width for g in range(len(groups))]
         ax.boxplot(
@@ -298,7 +352,11 @@ def plot_test_ratios(records, conditions, path: Path, baseline=None) -> None:
     ax.set_title("Test performance per run (lower is better)", color=TEXT_INK, loc="left")
     ax.set_xlabel("Test maps (layout-size)", color=TEXT_INK)
     ax.set_ylabel("Mean GP / NN tour length", color=TEXT_INK)
-    ax.legend(handles=handles, frameon=False)
+    if len(conditions) <= 2:
+        ax.legend(handles=handles, frameon=False)
+    else:
+        ax.legend(handles=handles, frameon=False, ncol=len(handles),
+                  loc="upper center", bbox_to_anchor=(0.5, -0.12))
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
@@ -309,6 +367,11 @@ def plot_test_ratios(records, conditions, path: Path, baseline=None) -> None:
 def load_runs(results_dir: Path) -> list[dict]:
     with open(Path(results_dir) / "runs.jsonl") as file:
         return [json.loads(line) for line in file if line.strip()]
+
+
+def read_metadata(results_dir: Path) -> dict:
+    path = Path(results_dir) / "metadata.json"
+    return json.loads(path.read_text()) if path.exists() else {}
 
 
 def condition_order(results_dir: Path, records) -> list[str]:
@@ -330,10 +393,10 @@ def write_csv(path: Path, rows: list[dict]) -> None:
 
 
 def _print_tables(summary, comparisons, baseline_rows) -> None:
-    print(f"{'condition':<18}{'group':<16}{'n':>4}{'best':>9}{'median':>9}"
+    print(f"{'condition':<22}{'group':<16}{'n':>4}{'best':>9}{'median':>9}"
           f"{'mean':>9}{'worst':>9}{'std':>9}")
     for row in summary:
-        print(f"{row['condition']:<18}{row['group']:<16}{row['n']:>4}"
+        print(f"{row['condition']:<22}{row['group']:<16}{row['n']:>4}"
               + "".join(f"{row[k]:>9.4f}" for k in ("best", "median", "mean", "worst", "std")))
     for (first, second), rows in comparisons.items():
         print(f"\n{first} vs {second}: A12 = P(a run of {second} beats a run of {first})")
@@ -343,9 +406,9 @@ def _print_tables(summary, comparisons, baseline_rows) -> None:
             print(f"{row['group']:<16}{row['median_first']:>11.4f}{row['median_second']:>11.4f}"
                   f"{row['p']:>10.4f}{row['p_holm']:>10.4f}{row['a12']:>7.3f}  {row['magnitude']}")
     print("\nAgainst nearest insertion (ratios to NN; lower is better)")
-    print(f"{'condition':<18}{'group':<16}{'NI':>9}{'median GP':>11}  runs better than NI")
+    print(f"{'condition':<22}{'group':<16}{'NI':>9}{'median GP':>11}  runs better than NI")
     for row in baseline_rows:
-        print(f"{row['condition']:<18}{row['group']:<16}{row['baseline']:>9.4f}"
+        print(f"{row['condition']:<22}{row['group']:<16}{row['baseline']:>9.4f}"
               f"{row['median_gp']:>11.4f}  {row['runs_better']}/{row['n']}")
 
 
@@ -356,10 +419,14 @@ def analyse(results_dir: Path, quiet: bool = False) -> None:
     if not records:
         raise ValueError(f"no runs recorded in {results_dir / 'runs.jsonl'}")
     conditions = condition_order(results_dir, records)
+    experiment = read_metadata(results_dir).get("experiment", {})
+    reference = experiment.get("reference")
+    shared_maps = len({tuple(c["training_layouts"])
+                       for c in experiment.get("conditions", [])}) == 1
 
     summary = summarise(records, conditions)
     comparisons = {(a, b): compare(records, a, b)
-                   for a, b in itertools.combinations(conditions, 2)}
+                   for a, b in comparison_pairs(conditions, reference)}
     insertion = nearest_insertion_ratios(records[0])
     baseline_rows = compare_with_baseline(records, conditions, insertion)
 
@@ -368,7 +435,7 @@ def analyse(results_dir: Path, quiet: bool = False) -> None:
     if comparison_rows:
         write_csv(results_dir / "comparison.csv", comparison_rows)
     write_csv(results_dir / "baselines.csv", baseline_rows)
-    plot_convergence(records, conditions, results_dir / "convergence.png")
+    plot_convergence(records, conditions, results_dir / "convergence.png", shared_maps)
     plot_test_ratios(records, conditions, results_dir / "test_ratios.png", insertion)
 
     if not quiet:

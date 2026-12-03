@@ -48,3 +48,10 @@ def test_invalid_gp_tour_returns_infinity(monkeypatch):
     monkeypatch.setattr(tsp_fitness, "construct_tour", lambda *args: [0, 1, 0])
     fitness = make_fitness_function([MAPS[0]], TERMINALS, FUNCTIONS)
     assert math.isinf(fitness("D_cn"))
+
+
+def test_unnormalised_fitness_is_the_mean_raw_tour_length():
+    # ("neg", "D_cn") picks the nearest city: tours of 14 and 10 on the two maps.
+    fitness = make_fitness_function(MAPS, TERMINALS, FUNCTIONS, normalise=False)
+
+    assert math.isclose(fitness(("neg", "D_cn")), 12.0)

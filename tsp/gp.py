@@ -31,8 +31,10 @@ class TSPGPConfig:
     mutation_subtree_depth: int = 2
     terminal_prob: float = 0.3
     tournament_size: int = 2
+    fitness: str = "nn_ratio"  # training fitness: "nn_ratio" or "mean_length" (ablation)
 
 
+FITNESSES = ("nn_ratio", "mean_length")
 DEFAULT_TSP_GP_CONFIG = TSPGPConfig()
 
 
@@ -44,6 +46,7 @@ class TSPGPResult:
     generation_history: list[float] = field(default_factory=list)
     evaluations: int = 0
     runtime_seconds: float = 0.0
+    evaluations_history: list[int] = field(default_factory=list)  # cumulative, training
     seed: int = 0
     config: TSPGPConfig = DEFAULT_TSP_GP_CONFIG
 
@@ -54,6 +57,7 @@ class _EvolutionResult:
     best_training_fitness: float
     generation_history: list[float]
     evaluations: int
+    evaluations_history: list[int]
 
 
 def one_point_crossover(parent1, parent2, config, rng):
@@ -107,11 +111,13 @@ def _evolve(training_fitness, terminal_set, functions, seed, config):
 
     candidates = []
     history = []
+    evaluations_history = []
     for generation in range(config.generations + 1):
         population_fitness = [score(tree) for tree in population]
         best_index = min(range(len(population)), key=population_fitness.__getitem__)
         candidates.append(population[best_index])
         history.append(population_fitness[best_index])
+        evaluations_history.append(len(fitness_cache))
         if generation == config.generations:
             break
 
@@ -137,6 +143,7 @@ def _evolve(training_fitness, terminal_set, functions, seed, config):
         best_training_fitness=min(history),
         generation_history=history,
         evaluations=len(fitness_cache),
+        evaluations_history=evaluations_history,
     )
 
 
@@ -183,11 +190,14 @@ def run_tsp_gp(
         raise ValueError("tournament_size must be between 1 and 3")
     if not 0 <= config.min_init_depth <= config.max_init_depth <= config.max_depth:
         raise ValueError("initialization depths must be within max_depth")
+    if config.fitness not in FITNESSES:
+        raise ValueError(f"fitness must be one of {FITNESSES}")
 
     start_time = time.perf_counter()
     terminal_set = tsp_terminals()
     training_fitness = make_fitness_function(
-        training_instances, terminal_set, FUNCTIONS
+        training_instances, terminal_set, FUNCTIONS,
+        normalise=config.fitness == "nn_ratio",
     )
     evolution = _evolve(training_fitness, terminal_set, FUNCTIONS, seed, config)
     selected_rule, validation_score, validation_evaluations = select_validation_rule(
@@ -202,4 +212,5 @@ def run_tsp_gp(
         runtime_seconds=time.perf_counter() - start_time,
         seed=seed,
         config=config,
+        evaluations_history=evolution.evaluations_history,
     )
