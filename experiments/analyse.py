@@ -214,13 +214,13 @@ def convergence(records, conditions) -> dict[str, dict[str, list[float]]]:
 
 # --- Figures ----------------------------------------------------------------
 
-def _colours(conditions) -> dict[str, str]:
+def condition_colours(conditions) -> dict[str, str]:
     if len(conditions) > len(CONDITION_COLOURS):
         raise ValueError(f"figures support at most {len(CONDITION_COLOURS)} conditions")
     return dict(zip(conditions, CONDITION_COLOURS))
 
 
-def _style(ax) -> None:
+def style_axes(ax) -> None:
     ax.spines[["top", "right"]].set_visible(False)
     ax.grid(axis="y", color="#E5E5E5", linewidth=0.8)
     ax.set_axisbelow(True)
@@ -238,7 +238,7 @@ def _reference_line(ax, label_side: str = "right") -> None:
 
 def plot_convergence(records, conditions, path: Path) -> None:
     curves = convergence(records, conditions)
-    colours = _colours(conditions)
+    colours = condition_colours(conditions)
     fig, ax = plt.subplots(figsize=(8, 4.5))
     for condition in conditions:
         curve = curves[condition]
@@ -251,7 +251,7 @@ def plot_convergence(records, conditions, path: Path) -> None:
                     xytext=(4, 0), textcoords="offset points", va="center",
                     color=TEXT_INK, fontsize=9)
     _reference_line(ax)
-    _style(ax)
+    style_axes(ax)
     n_runs = len(records) // max(len(conditions), 1)
     runs = "1 run" if n_runs == 1 else f"{n_runs} runs"
     ax.set_title(f"Best training fitness per generation (median and IQR, {runs})",
@@ -268,7 +268,7 @@ def plot_convergence(records, conditions, path: Path) -> None:
 
 def plot_test_ratios(records, conditions, path: Path, baseline=None) -> None:
     table = _ratios_by_condition(records, conditions)
-    colours = _colours(conditions)
+    colours = condition_colours(conditions)
     groups = list(table[conditions[0]])
     width = 0.8 / len(conditions)
     fig, ax = plt.subplots(figsize=(10, 4.5))
@@ -293,7 +293,7 @@ def plot_test_ratios(records, conditions, path: Path, baseline=None) -> None:
         handles.append(Line2D([], [], color=TEXT_INK, linestyle=":", linewidth=1.5,
                               label="nearest insertion"))
     _reference_line(ax, label_side="left")
-    _style(ax)
+    style_axes(ax)
     ax.set_xticks(range(len(groups)), groups)
     ax.set_title("Test performance per run (lower is better)", color=TEXT_INK, loc="left")
     ax.set_xlabel("Test maps (layout-size)", color=TEXT_INK)
@@ -311,7 +311,7 @@ def load_runs(results_dir: Path) -> list[dict]:
         return [json.loads(line) for line in file if line.strip()]
 
 
-def _condition_order(results_dir: Path, records) -> list[str]:
+def condition_order(results_dir: Path, records) -> list[str]:
     """Conditions in the order the experiment defines them, if known."""
     present = {record["condition"] for record in records}
     metadata_path = Path(results_dir) / "metadata.json"
@@ -322,7 +322,7 @@ def _condition_order(results_dir: Path, records) -> list[str]:
     return sorted(present)
 
 
-def _write_csv(path: Path, rows: list[dict]) -> None:
+def write_csv(path: Path, rows: list[dict]) -> None:
     with open(path, "w", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=list(rows[0]))
         writer.writeheader()
@@ -355,7 +355,7 @@ def analyse(results_dir: Path, quiet: bool = False) -> None:
     records = load_runs(results_dir)
     if not records:
         raise ValueError(f"no runs recorded in {results_dir / 'runs.jsonl'}")
-    conditions = _condition_order(results_dir, records)
+    conditions = condition_order(results_dir, records)
 
     summary = summarise(records, conditions)
     comparisons = {(a, b): compare(records, a, b)
@@ -363,11 +363,11 @@ def analyse(results_dir: Path, quiet: bool = False) -> None:
     insertion = nearest_insertion_ratios(records[0])
     baseline_rows = compare_with_baseline(records, conditions, insertion)
 
-    _write_csv(results_dir / "summary.csv", summary)
+    write_csv(results_dir / "summary.csv", summary)
     comparison_rows = [row for rows in comparisons.values() for row in rows]
     if comparison_rows:
-        _write_csv(results_dir / "comparison.csv", comparison_rows)
-    _write_csv(results_dir / "baselines.csv", baseline_rows)
+        write_csv(results_dir / "comparison.csv", comparison_rows)
+    write_csv(results_dir / "baselines.csv", baseline_rows)
     plot_convergence(records, conditions, results_dir / "convergence.png")
     plot_test_ratios(records, conditions, results_dir / "test_ratios.png", insertion)
 

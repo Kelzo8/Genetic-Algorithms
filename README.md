@@ -59,3 +59,16 @@ This prints summary and comparison tables and writes `summary.csv`,
 `convergence.png` and `test_ratios.png` into that directory.
 The comparison uses a Wilcoxon rank-sum test with Holm correction across the
 test groups, and the Vargha–Delaney A12 effect size.
+
+To test an experiment's saved rules on TSPLIB instances (12 instances,
+51-280 cities, in `tsp/data/tsplib/`; about ten seconds, no GP rerun):
+
+```bash
+python -m experiments.tsplib_eval results/<experiment>-<timestamp>
+```
+
+Each rule builds its tour on the instance fitted to the 0-100 training square
+(shape unchanged); tours are measured with TSPLIB's rounded distances on the
+original coordinates, so gaps to the published optima are exact. This writes
+`tsplib_runs.csv`, `tsplib_summary.csv`, `tsplib_comparison.csv` and
+`tsplib_gaps.png`.
