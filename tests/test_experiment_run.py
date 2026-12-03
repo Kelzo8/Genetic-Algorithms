@@ -118,3 +118,12 @@ def test_resuming_refuses_a_different_experiment(tmp_path):
 
     with pytest.raises(ValueError):
         run_experiment(TINY_STUDY, out_dir, workers=1, quiet=True, resume=True)
+
+
+def test_the_costliest_jobs_start_first(tmp_path):
+    # Estimated evaluations: random_search 13, gp_population_6 12, gp 8.
+    out_dir = run_experiment(TINY_STUDY, tmp_path / "results", workers=1, quiet=True)
+
+    lines = (out_dir / "runs.jsonl").read_text().splitlines()
+    assert [json.loads(line)["condition"] for line in lines] == [
+        "random_search", "random_search", "gp_population_6", "gp_population_6", "gp", "gp"]

@@ -91,6 +91,14 @@ def gp_config(experiment: ExperimentConfig, condition: Condition) -> TSPGPConfig
     return condition.gp if condition.gp is not None else experiment.gp
 
 
+def estimated_evaluations(experiment: ExperimentConfig, condition: Condition) -> int:
+    """Rough cost of one run, in fitness evaluations, for scheduling."""
+    if condition.method == "random_search":
+        return condition.budget
+    config = gp_config(experiment, condition)
+    return config.population_size * (config.generations + 1)
+
+
 def _sizes(size_range: tuple[int, int], count: int, seed: int) -> list[int]:
     low, high = size_range
     return np.random.default_rng(seed).integers(low, high + 1, size=count).tolist()

@@ -15,6 +15,7 @@ from experiments.configs import (
     LAYOUT_DIVERSITY,
     Condition,
     ExperimentConfig,
+    estimated_evaluations,
     gp_config,
     test_maps as make_test_maps,
     training_maps,
@@ -172,3 +173,10 @@ def test_the_reference_must_be_one_of_the_conditions():
     with pytest.raises(ValueError):
         ExperimentConfig(name="x", conditions=(Condition("a", ("uniform",)),),
                          reference="b")
+
+
+def test_population_400_is_estimated_to_be_the_costliest_gp_study_condition():
+    costs = {c.name: estimated_evaluations(GP_STUDY, c) for c in GP_STUDY.conditions}
+
+    assert max(costs, key=costs.get) == "population_400"
+    assert costs["population_100"] < costs["gp_default"] < costs["population_400"]

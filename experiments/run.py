@@ -37,6 +37,7 @@ from tsp.random_search import run_tsp_random_search
 from .configs import (
     EXPERIMENTS,
     ExperimentConfig,
+    estimated_evaluations,
     gp_config,
     test_maps,
     training_maps,
@@ -160,9 +161,13 @@ def run_experiment(
         (out_dir / "metadata.json").write_text(json.dumps(_metadata(experiment), indent=2))
         done = set()
 
+    # Costliest conditions first, so long runs do not start last and leave
+    # cores idle at the end (the sort is stable: condition order otherwise).
+    by_cost = sorted(experiment.conditions,
+                     key=lambda c: estimated_evaluations(experiment, c), reverse=True)
     jobs = [
         (condition.name, seed)
-        for condition in experiment.conditions
+        for condition in by_cost
         for seed in range(experiment.n_runs)
         if (condition.name, seed) not in done
     ]
