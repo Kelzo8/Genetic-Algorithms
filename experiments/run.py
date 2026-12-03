@@ -4,7 +4,7 @@
     python -m experiments.run layout_diversity       # the full study
     python -m experiments.run layout_diversity --runs 5 --workers 4
     python -m experiments.run gp_study --resume results/gp_study-...  # after an interruption
-    python -m experiments.run gp_study --seeds 0-14   # one machine's half; see merge.py
+    python -m experiments.run gp_study --seeds 0-14   # only these seeds
 
 Results go to a new directory (default results/<experiment>-<timestamp>/):
   metadata.json  the experiment settings, git commit and library versions
@@ -163,8 +163,7 @@ def run_experiment(
 ) -> Path:
     """Run every (condition, seed) pair and write the results to out_dir.
 
-    seeds: run only these seeds (default: all), e.g. to split an experiment
-    across machines; merge.py combines the parts.
+    seeds: run only these seeds (default: all).
     out_dir must not exist yet, so earlier results are never overwritten,
     unless resume=True: then out_dir must hold this same experiment, and only
     its seeds' runs not yet recorded are run and appended.

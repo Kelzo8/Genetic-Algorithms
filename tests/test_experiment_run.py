@@ -10,7 +10,7 @@ import math
 import pytest
 
 from experiments.configs import MapSpec
-from experiments.run import run_experiment, run_job
+from experiments.run import parse_seeds, run_experiment, run_job
 from GP.tree import from_json
 from helpers import TINY_EXPERIMENT as TINY
 from helpers import TINY_STUDY
@@ -127,3 +127,39 @@ def test_the_costliest_jobs_start_first(tmp_path):
     lines = (out_dir / "runs.jsonl").read_text().splitlines()
     assert [json.loads(line)["condition"] for line in lines] == [
         "random_search", "random_search", "gp_population_6", "gp_population_6", "gp", "gp"]
+
+
+# --- Running only some seeds -------------------------------------------------
+
+def records(out_dir):
+    return [json.loads(line) for line in (out_dir / "runs.jsonl").read_text().splitlines()]
+
+
+def test_a_part_runs_only_its_seeds_and_records_them(tmp_path):
+    out_dir = run_experiment(TINY_STUDY, tmp_path / "part", workers=1, quiet=True, seeds=[1])
+
+    assert {r["seed"] for r in records(out_dir)} == {1}
+    assert json.loads((out_dir / "metadata.json").read_text())["seeds"] == [1]
+
+
+def test_seeds_outside_the_experiment_are_rejected(tmp_path):
+    with pytest.raises(ValueError):
+        run_experiment(TINY_STUDY, tmp_path / "part", workers=1, quiet=True,
+                       seeds=[TINY_STUDY.n_runs])
+
+
+def test_resuming_a_part_keeps_to_its_seeds(tmp_path):
+    out_dir = run_experiment(TINY_STUDY, tmp_path / "part", workers=1, quiet=True, seeds=[1])
+    runs = out_dir / "runs.jsonl"
+    runs.write_text(runs.read_text().splitlines()[0] + "\n")
+
+    run_experiment(TINY_STUDY, out_dir, workers=1, quiet=True, resume=True)
+
+    assert {r["seed"] for r in records(out_dir)} == {1}
+    assert len(records(out_dir)) == len(TINY_STUDY.conditions)
+
+
+@pytest.mark.parametrize("text, seeds", [("15-29", list(range(15, 30))),
+                                         ("0,2,4", [0, 2, 4]), ("7", [7])])
+def test_seed_ranges_are_read_from_the_command_line(text, seeds):
+    assert parse_seeds(text) == seeds

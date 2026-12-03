@@ -43,6 +43,7 @@ python -m experiments.run gp_study_smoke    # the GP study's pipeline in seconds
 python -m experiments.run gp_study          # 30 runs × 7 conditions, about 2.5 hours on 8 cores
 python -m experiments.run layout_diversity --runs 5 --workers 4
 python -m experiments.run gp_study --resume results/gp_study-<timestamp>  # after an interruption
+python -m experiments.run gp_study --seeds 0-14  # only these seeds
 ```
 
 The experiments (all defined in `experiments/configs.py`):
@@ -68,8 +69,7 @@ lengths are GP / nearest-neighbour, lower is better).
   training maps (B) helps significantly only on clustered 50-city maps
   (Holm p = 0.007, A12 = 0.75). Median TSPLIB gap to optimal: A 18.5%,
   B 16.8% (nearest neighbour 25.7%, nearest insertion 18.6%).
-- [`gp_study`](results/gp_study) (seeds 0-14 and 15-29 run on two machines,
-  then merged): GP reaches a better training fitness than random search with
+- [`gp_study`](results/gp_study): GP reaches a better training fitness than random search with
   the same budget (median 0.897 vs 0.926) and is significantly better on TSPLIB
   (median gap 18.5% vs 19.6%, Holm p = 0.036, A12 = 0.28), but not on the
   generated test maps after Holm correction. No sensitivity or ablation
@@ -79,23 +79,6 @@ lengths are GP / nearest-neighbour, lower is better).
 To add or change a configuration, edit `experiments/configs.py`: each
 `Condition` can set its own `TSPGPConfig` (population, generations, mutation
 rate, depth limits, fitness) or use `method="random_search"` with a `budget`.
-
-### Splitting a run across two machines
-
-Each run depends only on its seed, so an experiment can be split by seed.
-Both machines must be on the same commit with `requirements.txt` installed:
-
-```bash
-python -m experiments.run gp_study --seeds 0-14  --out results/gp_study-seeds-0-14    # machine 1
-python -m experiments.run gp_study --seeds 15-29 --out results/gp_study-seeds-15-29   # machine 2
-python -m experiments.merge results/gp_study results/gp_study-seeds-0-14 results/gp_study-seeds-15-29
-```
-
-`merge` refuses parts from different experiment definitions or commits, and
-checks every run is present exactly once. Analyse the merged directory as
-usual. Runs on different processors can differ in the last digits of
-floating-point results; the merged `metadata.json` records which machine type
-ran which seeds.
 
 ### Reproducing our results
 
