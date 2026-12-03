@@ -40,7 +40,7 @@ Experiments are defined in `experiments/configs.py` and run with
 python -m experiments.run smoke             # whole pipeline in about a second
 python -m experiments.run layout_diversity  # 30 runs × 2 conditions, about 1 hour on 8 cores
 python -m experiments.run gp_study_smoke    # the GP study's pipeline in seconds
-python -m experiments.run gp_study          # 30 runs × 7 conditions, about 4 hours on 8 cores
+python -m experiments.run gp_study          # 30 runs × 7 conditions, about 2.5 hours on 8 cores
 python -m experiments.run layout_diversity --runs 5 --workers 4
 python -m experiments.run gp_study --resume results/gp_study-<timestamp>  # after an interruption
 ```
@@ -57,6 +57,24 @@ The experiments (all defined in `experiments/configs.py`):
   original fitness, instead of the NN-normalised ratio). All conditions train
   on condition A's maps and are compared with `gp_default`, which is the same
   as condition A.
+
+### Results
+
+Committed in `results/` with their tables and figures (30 runs per condition;
+lengths are GP / nearest-neighbour, lower is better).
+
+- [`layout_diversity-993d1b8`](results/layout_diversity-993d1b8): both
+  conditions beat nearest neighbour on every test group. Adding clustered
+  training maps (B) helps significantly only on clustered 50-city maps
+  (Holm p = 0.007, A12 = 0.75). Median TSPLIB gap to optimal: A 18.5%,
+  B 16.8% (nearest neighbour 25.7%, nearest insertion 18.6%).
+- [`gp_study`](results/gp_study) (seeds 0-14 and 15-29 run on two machines,
+  then merged): GP reaches a better training fitness than random search with
+  the same budget (median 0.897 vs 0.926) and is significantly better on TSPLIB
+  (median gap 18.5% vs 19.6%, Holm p = 0.036, A12 = 0.28), but not on the
+  generated test maps after Holm correction. No sensitivity or ablation
+  setting differs significantly from the default; population 100 matches it
+  at half the evaluations.
 
 To add or change a configuration, edit `experiments/configs.py`: each
 `Condition` can set its own `TSPGPConfig` (population, generations, mutation
