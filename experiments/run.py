@@ -4,6 +4,7 @@
     python -m experiments.run layout_diversity       # the full study
     python -m experiments.run layout_diversity --runs 5 --workers 4
     python -m experiments.run gp_study --resume results/gp_study-...  # after an interruption
+    python -m experiments.run gp_study --seeds 0-14   # one machine's half; see merge.py
 
 Results go to a new directory (default results/<experiment>-<timestamp>/):
   metadata.json  the experiment settings, git commit and library versions
@@ -102,14 +103,25 @@ def _git_commit() -> str | None:
     return commit + ("-dirty" if dirty else "")
 
 
-def _metadata(experiment: ExperimentConfig) -> dict:
+def _metadata(experiment: ExperimentConfig, seeds: list[int]) -> dict:
     return {
         "experiment": asdict(experiment),
+        "seeds": seeds,
         "started_at": datetime.now().isoformat(timespec="seconds"),
         "git_commit": _git_commit(),
         "python": platform.python_version(),
         "numpy": np.__version__,
+        "machine": platform.machine(),   # processor type and OS, not the computer's name
+        "platform": platform.platform(),
     }
+
+
+def parse_seeds(text: str) -> list[int]:
+    """Seeds from the command line: "15-29" (inclusive), "0,2,4" or "7"."""
+    if "-" in text:
+        first, last = (int(part) for part in text.split("-"))
+        return list(range(first, last + 1))
+    return [int(part) for part in text.split(",")]
 
 
 def _finished_runs(runs_path: Path) -> list[str]:
@@ -124,8 +136,9 @@ def _finished_runs(runs_path: Path) -> list[str]:
     return lines
 
 
-def _prepare_resume(experiment: ExperimentConfig, out_dir: Path) -> set[tuple[str, int]]:
-    """Check out_dir holds this experiment; return the (condition, seed) pairs done."""
+def _prepare_resume(experiment: ExperimentConfig, out_dir: Path) -> tuple[set, list[int]]:
+    """Check out_dir holds this experiment; return the (condition, seed) pairs
+    done and the seeds this directory is responsible for."""
     metadata_path = out_dir / "metadata.json"
     metadata = json.loads(metadata_path.read_text())
     if metadata["experiment"] != json.loads(json.dumps(asdict(experiment))):
@@ -136,7 +149,8 @@ def _prepare_resume(experiment: ExperimentConfig, out_dir: Path) -> set[tuple[st
     runs_path = out_dir / "runs.jsonl"
     lines = _finished_runs(runs_path) if runs_path.exists() else []
     runs_path.write_text("".join(line + "\n" for line in lines))
-    return {(r["condition"], r["seed"]) for r in map(json.loads, lines)}
+    done = {(r["condition"], r["seed"]) for r in map(json.loads, lines)}
+    return done, metadata.get("seeds", list(range(experiment.n_runs)))
 
 
 def run_experiment(
@@ -145,20 +159,27 @@ def run_experiment(
     workers: int | None = None,
     quiet: bool = False,
     resume: bool = False,
+    seeds: list[int] | None = None,
 ) -> Path:
     """Run every (condition, seed) pair and write the results to out_dir.
 
+    seeds: run only these seeds (default: all), e.g. to split an experiment
+    across machines; merge.py combines the parts.
     out_dir must not exist yet, so earlier results are never overwritten,
     unless resume=True: then out_dir must hold this same experiment, and only
-    the runs not yet recorded are run and appended.
+    its seeds' runs not yet recorded are run and appended.
     workers=None uses every CPU core; workers=1 runs in this process.
     """
     out_dir = Path(out_dir)
     if resume:
-        done = _prepare_resume(experiment, out_dir)
+        done, seeds = _prepare_resume(experiment, out_dir)
     else:
+        seeds = list(range(experiment.n_runs)) if seeds is None else list(seeds)
+        if len(set(seeds)) != len(seeds) or not all(0 <= s < experiment.n_runs for s in seeds):
+            raise ValueError(f"seeds must be distinct and between 0 and {experiment.n_runs - 1}")
         out_dir.mkdir(parents=True, exist_ok=False)
-        (out_dir / "metadata.json").write_text(json.dumps(_metadata(experiment), indent=2))
+        (out_dir / "metadata.json").write_text(
+            json.dumps(_metadata(experiment, seeds), indent=2))
         done = set()
 
     # Costliest conditions first, so long runs do not start last and leave
@@ -168,7 +189,7 @@ def run_experiment(
     jobs = [
         (condition.name, seed)
         for condition in by_cost
-        for seed in range(experiment.n_runs)
+        for seed in seeds
         if (condition.name, seed) not in done
     ]
 
@@ -203,6 +224,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--out", type=Path, help="results directory (must not exist)")
     parser.add_argument("--resume", type=Path, metavar="DIR",
                         help="finish an interrupted run of this experiment in DIR")
+    parser.add_argument("--seeds", type=parse_seeds, metavar="SEEDS",
+                        help='run only these seeds, e.g. "0-14" (default: all)')
     args = parser.parse_args(argv)
 
     experiment = EXPERIMENTS[args.experiment]
@@ -211,7 +234,8 @@ def main(argv: list[str] | None = None) -> None:
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     out_dir = args.resume or args.out or Path("results") / f"{experiment.name}-{timestamp}"
 
-    run_experiment(experiment, out_dir, workers=args.workers, resume=args.resume is not None)
+    run_experiment(experiment, out_dir, workers=args.workers,
+                   resume=args.resume is not None, seeds=args.seeds)
     print(f"\nResults written to {out_dir}")
 
 

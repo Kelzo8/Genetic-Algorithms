@@ -62,6 +62,23 @@ To add or change a configuration, edit `experiments/configs.py`: each
 `Condition` can set its own `TSPGPConfig` (population, generations, mutation
 rate, depth limits, fitness) or use `method="random_search"` with a `budget`.
 
+### Splitting a run across two machines
+
+Each run depends only on its seed, so an experiment can be split by seed.
+Both machines must be on the same commit with `requirements.txt` installed:
+
+```bash
+python -m experiments.run gp_study --seeds 0-14  --out results/gp_study-seeds-0-14    # machine 1
+python -m experiments.run gp_study --seeds 15-29 --out results/gp_study-seeds-15-29   # machine 2
+python -m experiments.merge results/gp_study results/gp_study-seeds-0-14 results/gp_study-seeds-15-29
+```
+
+`merge` refuses parts from different experiment definitions or commits, and
+checks every run is present exactly once. Analyse the merged directory as
+usual. Runs on different processors can differ in the last digits of
+floating-point results; the merged `metadata.json` records which machine type
+ran which seeds.
+
 ### Reproducing our results
 
 Every run is reproducible from its seed. Run `r` of every condition uses
