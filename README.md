@@ -55,6 +55,7 @@ python -m experiments.analyse results/<experiment>-<timestamp>
 ```
 
 This prints summary and comparison tables and writes `summary.csv`,
-`comparison.csv`, `convergence.png` and `test_ratios.png` into that directory.
+`comparison.csv`, `baselines.csv` (each condition against nearest insertion),
+`convergence.png` and `test_ratios.png` into that directory.
 The comparison uses a Wilcoxon rank-sum test with Holm correction across the
 test groups, and the Vargha–Delaney A12 effect size.

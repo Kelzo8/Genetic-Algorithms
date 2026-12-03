@@ -14,15 +14,19 @@ from experiments.analyse import (
     a12_magnitude,
     analyse,
     compare,
+    compare_with_baseline,
     convergence,
     describe,
     group_ratios,
     holm,
+    nearest_insertion_ratios,
     summarise,
     vargha_delaney_a12,
 )
-from experiments.run import run_experiment
+from experiments.configs import MapSpec
+from experiments.run import run_experiment, run_job
 from helpers import TINY_EXPERIMENT
+from tsp.baselines import nearest_insertion_tour
 
 
 def make_record(condition, seed, ratios, history=(1.0,)):
@@ -165,6 +169,51 @@ def test_convergence_gives_median_and_quartiles_per_generation():
     assert curves["q3"] == pytest.approx([1.0, 0.85])
 
 
+# --- Nearest-insertion baseline -----------------------------------------
+
+def test_runs_that_beat_the_baseline_are_counted_per_group():
+    records = [make_record("A", seed, {("uniform", 50): [ratio]})
+               for seed, ratio in enumerate([0.8, 0.9, 1.0])]
+    baseline = {"all": 0.95, "uniform-50": 0.95}
+
+    rows = compare_with_baseline(records, ["A"], baseline)
+
+    assert [(row["condition"], row["group"], row["n"], row["runs_better"]) for row in rows] == [
+        ("A", "all", 3, 2), ("A", "uniform-50", 3, 2),
+    ]
+    assert all(row["baseline"] == 0.95 for row in rows)
+    assert all(row["median_gp"] == pytest.approx(0.9) for row in rows)
+
+
+def test_a_run_that_ties_with_the_baseline_does_not_count_as_beating_it():
+    records = [make_record("A", seed, {("uniform", 50): [ratio]})
+               for seed, ratio in enumerate([0.8, 0.9, 1.0])]
+    baseline = group_ratios(records[1])  # exactly the 0.9 run's ratios
+
+    rows = compare_with_baseline(records, ["A"], baseline)
+
+    assert [row["runs_better"] for row in rows] == [1, 1]
+
+
+def test_nearest_insertion_is_measured_on_the_recorded_test_maps():
+    record = run_job(TINY_EXPERIMENT, "A_uniform_only", seed=0)
+
+    ratios = nearest_insertion_ratios(record)
+
+    for result in record["test"]:
+        instance = MapSpec(result["layout"], result["n_cities"], result["seed"]).build()
+        expected = instance.tour_length(nearest_insertion_tour(instance)) / result["nn_length"]
+        assert ratios[f"{result['layout']}-{result['n_cities']}"] == pytest.approx(expected)
+
+
+def test_nearest_insertion_refuses_maps_that_no_longer_match_the_record():
+    record = run_job(TINY_EXPERIMENT, "A_uniform_only", seed=0)
+    record["test"][0]["nn_length"] *= 1.1  # as if the map generator had changed
+
+    with pytest.raises(ValueError):
+        nearest_insertion_ratios(record)
+
+
 # --- End to end ---------------------------------------------------------
 
 def test_analysing_a_real_experiment_writes_tables_and_figures(tmp_path):
@@ -176,10 +225,15 @@ def test_analysing_a_real_experiment_writes_tables_and_figures(tmp_path):
         summary = list(csv.DictReader(file))
     with open(results / "comparison.csv") as file:
         comparison = list(csv.DictReader(file))
+    with open(results / "baselines.csv") as file:
+        baselines = list(csv.DictReader(file))
     groups = {"all", "uniform-15", "clustered-15"}
     assert {(row["condition"], row["group"]) for row in summary} == {
         (condition, group) for condition in ("A_uniform_only", "B_mixed") for group in groups
     }
     assert {row["group"] for row in comparison} == groups
+    assert {(row["condition"], row["group"]) for row in baselines} == {
+        (condition, group) for condition in ("A_uniform_only", "B_mixed") for group in groups
+    }
     assert (results / "convergence.png").stat().st_size > 0
     assert (results / "test_ratios.png").stat().st_size > 0

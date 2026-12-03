@@ -6,6 +6,7 @@ Reads runs.jsonl (and metadata.json for the condition order) and writes, in
 the same directory:
   summary.csv      best/worst/mean/median/std of each condition, per test group
   comparison.csv   each pair of conditions compared, per test group
+  baselines.csv    each condition against nearest insertion, per test group
   convergence.png  best training fitness per generation
   test_ratios.png  distribution of test ratios per condition and test group
 
@@ -35,7 +36,12 @@ matplotlib.use("Agg")  # write files only; no window needed
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
 from scipy.stats import mannwhitneyu  # noqa: E402
+
+from tsp.baselines import nearest_insertion_tour, nearest_neighbour_tour  # noqa: E402
+
+from .configs import MapSpec  # noqa: E402
 
 ALL_MAPS = "all"
 
@@ -93,15 +99,40 @@ def describe(values) -> dict:
 
 # --- From run records to per-run measures ---------------------------------
 
-def group_ratios(record: dict) -> dict[str, float]:
-    """Mean GP/NN ratio per test group ("uniform-50", ...) and over all maps."""
+def _group_means(results, ratio_of) -> dict[str, float]:
+    """Mean of ratio_of(result) per test group ("uniform-50", ...) and over all maps."""
     groups: dict[str, list[float]] = {}
-    for result in record["test"]:
-        ratio = result["gp_length"] / result["nn_length"]
-        groups.setdefault(f"{result['layout']}-{result['n_cities']}", []).append(ratio)
+    for result in results:
+        groups.setdefault(f"{result['layout']}-{result['n_cities']}", []).append(ratio_of(result))
     every_ratio = [ratio for ratios in groups.values() for ratio in ratios]
     return {ALL_MAPS: float(np.mean(every_ratio)),
             **{group: float(np.mean(ratios)) for group, ratios in groups.items()}}
+
+
+def group_ratios(record: dict) -> dict[str, float]:
+    """Mean GP/NN ratio per test group and over all maps, for one run."""
+    return _group_means(record["test"], lambda r: r["gp_length"] / r["nn_length"])
+
+
+def nearest_insertion_ratios(record: dict) -> dict[str, float]:
+    """Mean nearest-insertion/NN ratio per test group, on a record's test maps.
+
+    Every run uses the same test maps, so any one record will do. Maps are
+    rebuilt from their recorded layout, size and seed. If a rebuilt map's
+    nearest-neighbour length differs from the record (say, a generator
+    changed after the run), this raises rather than compare different maps.
+    """
+    def ratio(result):
+        instance = MapSpec(result["layout"], result["n_cities"], result["seed"]).build()
+        nn_length = instance.tour_length(nearest_neighbour_tour(instance))
+        if not math.isclose(nn_length, result["nn_length"], rel_tol=1e-9):
+            raise ValueError(
+                f"test map {result['layout']}-{result['n_cities']} (seed {result['seed']}) "
+                "no longer matches the recorded results; was a map generator changed?"
+            )
+        return instance.tour_length(nearest_insertion_tour(instance)) / nn_length
+
+    return _group_means(record["test"], ratio)
 
 
 def _ratios_by_condition(records, conditions) -> dict[str, dict[str, list[float]]]:
@@ -151,6 +182,24 @@ def compare(records, first: str, second: str) -> list[dict]:
     return rows
 
 
+def compare_with_baseline(records, conditions, baseline: dict[str, float]) -> list[dict]:
+    """Per condition and group: the baseline's ratio, the median GP ratio,
+    and how many runs beat the baseline (lower ratio)."""
+    table = _ratios_by_condition(records, conditions)
+    return [
+        {
+            "condition": condition,
+            "group": group,
+            "n": len(ratios),
+            "baseline": baseline[group],
+            "median_gp": float(np.median(ratios)),
+            "runs_better": int(sum(ratio < baseline[group] for ratio in ratios)),
+        }
+        for condition in conditions
+        for group, ratios in table[condition].items()
+    ]
+
+
 def convergence(records, conditions) -> dict[str, dict[str, list[float]]]:
     """Median and quartiles of the best training fitness at each generation."""
     curves = {}
@@ -178,10 +227,12 @@ def _style(ax) -> None:
     ax.tick_params(colors=TEXT_INK)
 
 
-def _reference_line(ax) -> None:
+def _reference_line(ax, label_side: str = "right") -> None:
     ax.axhline(1.0, color=REFERENCE_GREY, linestyle="--", linewidth=1)
-    ax.annotate("nearest neighbour", xy=(1.0, 1.0), xycoords=("axes fraction", "data"),
-                xytext=(-4, 4), textcoords="offset points", ha="right",
+    right = label_side == "right"
+    ax.annotate("nearest neighbour", xy=(1.0 if right else 0.0, 1.0),
+                xycoords=("axes fraction", "data"), xytext=(-4 if right else 4, 4),
+                textcoords="offset points", ha=label_side,
                 color=REFERENCE_GREY, fontsize=9)
 
 
@@ -215,7 +266,7 @@ def plot_convergence(records, conditions, path: Path) -> None:
     plt.close(fig)
 
 
-def plot_test_ratios(records, conditions, path: Path) -> None:
+def plot_test_ratios(records, conditions, path: Path, baseline=None) -> None:
     table = _ratios_by_condition(records, conditions)
     colours = _colours(conditions)
     groups = list(table[conditions[0]])
@@ -233,13 +284,21 @@ def plot_test_ratios(records, conditions, path: Path) -> None:
             flierprops={"marker": "o", "markersize": 4,
                         "markerfacecolor": colours[condition], "markeredgecolor": "white"},
         )
-    _reference_line(ax)
+    handles = [Patch(color=colours[c], label=c) for c in conditions]
+    if baseline is not None:
+        ax.hlines([baseline[group] for group in groups],
+                  [g - 0.45 for g in range(len(groups))],
+                  [g + 0.45 for g in range(len(groups))],
+                  colors=TEXT_INK, linestyles=":", linewidth=1.5, zorder=3)
+        handles.append(Line2D([], [], color=TEXT_INK, linestyle=":", linewidth=1.5,
+                              label="nearest insertion"))
+    _reference_line(ax, label_side="left")
     _style(ax)
     ax.set_xticks(range(len(groups)), groups)
     ax.set_title("Test performance per run (lower is better)", color=TEXT_INK, loc="left")
     ax.set_xlabel("Test maps (layout-size)", color=TEXT_INK)
     ax.set_ylabel("Mean GP / NN tour length", color=TEXT_INK)
-    ax.legend(handles=[Patch(color=colours[c], label=c) for c in conditions], frameon=False)
+    ax.legend(handles=handles, frameon=False)
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
@@ -270,7 +329,7 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
-def _print_tables(summary, comparisons) -> None:
+def _print_tables(summary, comparisons, baseline_rows) -> None:
     print(f"{'condition':<18}{'group':<16}{'n':>4}{'best':>9}{'median':>9}"
           f"{'mean':>9}{'worst':>9}{'std':>9}")
     for row in summary:
@@ -283,6 +342,11 @@ def _print_tables(summary, comparisons) -> None:
         for row in rows:
             print(f"{row['group']:<16}{row['median_first']:>11.4f}{row['median_second']:>11.4f}"
                   f"{row['p']:>10.4f}{row['p_holm']:>10.4f}{row['a12']:>7.3f}  {row['magnitude']}")
+    print("\nAgainst nearest insertion (ratios to NN; lower is better)")
+    print(f"{'condition':<18}{'group':<16}{'NI':>9}{'median GP':>11}  runs better than NI")
+    for row in baseline_rows:
+        print(f"{row['condition']:<18}{row['group']:<16}{row['baseline']:>9.4f}"
+              f"{row['median_gp']:>11.4f}  {row['runs_better']}/{row['n']}")
 
 
 def analyse(results_dir: Path, quiet: bool = False) -> None:
@@ -296,16 +360,19 @@ def analyse(results_dir: Path, quiet: bool = False) -> None:
     summary = summarise(records, conditions)
     comparisons = {(a, b): compare(records, a, b)
                    for a, b in itertools.combinations(conditions, 2)}
+    insertion = nearest_insertion_ratios(records[0])
+    baseline_rows = compare_with_baseline(records, conditions, insertion)
 
     _write_csv(results_dir / "summary.csv", summary)
     comparison_rows = [row for rows in comparisons.values() for row in rows]
     if comparison_rows:
         _write_csv(results_dir / "comparison.csv", comparison_rows)
+    _write_csv(results_dir / "baselines.csv", baseline_rows)
     plot_convergence(records, conditions, results_dir / "convergence.png")
-    plot_test_ratios(records, conditions, results_dir / "test_ratios.png")
+    plot_test_ratios(records, conditions, results_dir / "test_ratios.png", insertion)
 
     if not quiet:
-        _print_tables(summary, comparisons)
+        _print_tables(summary, comparisons, baseline_rows)
         print(f"\nTables and figures written to {results_dir}")
 
 
