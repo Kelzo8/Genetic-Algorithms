@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from experiments.analyse import load_runs
+from experiments.results import load_runs
 from experiments.run import run_experiment
 from experiments.tsplib_eval import (
     analyse_tsplib,

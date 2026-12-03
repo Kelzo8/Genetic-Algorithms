@@ -24,15 +24,12 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-import matplotlib
+from .plots import (REFERENCE_GREY, TEXT_INK, condition_colours, group_lines,
+                    grouped_boxplot, style_axes)
 
-matplotlib.use("Agg")  # write files only; no window needed
-
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt  # noqa: E402  (after plots selects the Agg backend)
 import numpy as np  # noqa: E402
-from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
-from scipy.stats import mannwhitneyu  # noqa: E402
 
 from GP.tree import from_json  # noqa: E402
 from tsp.baselines import nearest_insertion_tour, nearest_neighbour_tour  # noqa: E402
@@ -40,21 +37,8 @@ from tsp.constructor import construct_tour  # noqa: E402
 from tsp.primitives import FUNCTIONS, tsp_terminals  # noqa: E402
 from tsp.tsplib import TSPLIBProblem, fit_to_square, load_problems, tsplib_length  # noqa: E402
 
-from .analyse import (  # noqa: E402
-    REFERENCE_GREY,
-    TEXT_INK,
-    a12_magnitude,
-    comparison_pairs,
-    condition_colours,
-    condition_order,
-    describe,
-    holm,
-    load_runs,
-    read_metadata,
-    style_axes,
-    vargha_delaney_a12,
-    write_csv,
-)
+from .results import load_experiment, write_csv  # noqa: E402
+from .stats import comparison_pairs, describe, rank_sum, with_holm  # noqa: E402
 
 ALL_INSTANCES = "all"
 
@@ -152,40 +136,25 @@ def compare_tsplib(rows, first: str, second: str) -> list[dict]:
             "instance": instance,
             "median_gap_first": float(np.median(x)),
             "median_gap_second": float(np.median(y)),
-            "p": float(mannwhitneyu(x, y, alternative="two-sided").pvalue),
-            "a12": vargha_delaney_a12(x, y),
+            **rank_sum(x, y),
         })
-    for row, adjusted in zip(comparison, holm([row["p"] for row in comparison])):
-        row["p_holm"] = adjusted
-        row["magnitude"] = a12_magnitude(row["a12"])
-    return comparison
+    return with_holm(comparison)
 
 
 def plot_tsplib_gaps(rows, conditions, path: Path) -> None:
     instances = _instances(rows)
     colours = condition_colours(conditions)
     nn_gaps, ni_gaps = _baseline_gaps(rows, "nn_length"), _baseline_gaps(rows, "ni_length")
-    width = 0.8 / len(conditions)
     fig, ax = plt.subplots(figsize=(13, 4.8) if len(conditions) <= 2 else (18, 5.5))
-    for k, condition in enumerate(conditions):
-        gaps = _gaps_by_instance(rows, condition)
-        positions = [i + (k - (len(conditions) - 1) / 2) * width for i in range(len(instances))]
-        ax.boxplot(
-            [np.array(gaps[instance]) * 100 for instance in instances],
-            positions=positions, widths=width * 0.85, patch_artist=True,
-            boxprops={"facecolor": colours[condition], "edgecolor": "white"},
-            medianprops={"color": TEXT_INK, "linewidth": 1.5},
-            whiskerprops={"color": colours[condition]},
-            capprops={"color": colours[condition]},
-            flierprops={"marker": "o", "markersize": 4,
-                        "markerfacecolor": colours[condition], "markeredgecolor": "white"},
-        )
-    starts = [i - 0.45 for i in range(len(instances))]
-    ends = [i + 0.45 for i in range(len(instances))]
-    ax.hlines([nn_gaps[i] * 100 for i in instances], starts, ends,
-              colors=REFERENCE_GREY, linestyles="--", linewidth=1.5, zorder=3)
-    ax.hlines([ni_gaps[i] * 100 for i in instances], starts, ends,
-              colors=TEXT_INK, linestyles=":", linewidth=1.5, zorder=3)
+    gaps = {c: _gaps_by_instance(rows, c) for c in conditions}
+    grouped_boxplot(ax, {c: [np.array(gaps[c][i]) * 100 for i in instances] for c in conditions},
+                    conditions, colours)
+    baseline_handles = [
+        group_lines(ax, [nn_gaps[i] * 100 for i in instances],
+                    REFERENCE_GREY, "--", "nearest neighbour"),
+        group_lines(ax, [ni_gaps[i] * 100 for i in instances],
+                    TEXT_INK, ":", "nearest insertion"),
+    ]
     style_axes(ax)
     ax.set_xticks(range(len(instances)),
                   [f"{i}\n({r['n_cities']})" for i, r in
@@ -195,12 +164,7 @@ def plot_tsplib_gaps(rows, conditions, path: Path) -> None:
                  color=TEXT_INK, loc="left")
     ax.set_xlabel("Instance (cities)", color=TEXT_INK)
     ax.set_ylabel("Tour length above optimal (%)", color=TEXT_INK)
-    handles = [Patch(color=colours[c], label=c) for c in conditions] + [
-        Line2D([], [], color=REFERENCE_GREY, linestyle="--", linewidth=1.5,
-               label="nearest neighbour"),
-        Line2D([], [], color=TEXT_INK, linestyle=":", linewidth=1.5,
-               label="nearest insertion"),
-    ]
+    handles = [Patch(color=colours[c], label=c) for c in conditions] + baseline_handles
     ax.legend(handles=handles, frameon=False, ncol=len(handles),
               loc="upper center", bbox_to_anchor=(0.5, -0.2))
     fig.tight_layout()
@@ -231,14 +195,11 @@ def analyse_tsplib(results_dir: Path, problems: list[TSPLIBProblem] | None = Non
                    quiet: bool = False) -> None:
     """Evaluate every saved rule on TSPLIB and write tables and a figure."""
     results_dir = Path(results_dir)
-    records = load_runs(results_dir)
-    if not records:
-        raise ValueError(f"no runs recorded in {results_dir / 'runs.jsonl'}")
-    conditions = condition_order(results_dir, records)
+    records, conditions, experiment = load_experiment(results_dir)
     rows = evaluate_rules(records, problems if problems is not None else load_problems())
 
     summary = summarise_tsplib(rows, conditions)
-    reference = read_metadata(results_dir).get("experiment", {}).get("reference")
+    reference = experiment.get("reference")
     comparisons = {(a, b): compare_tsplib(rows, a, b)
                    for a, b in comparison_pairs(conditions, reference)}
 

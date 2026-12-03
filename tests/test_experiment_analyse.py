@@ -6,27 +6,21 @@ contract between run.py and analyse.py is tested without hand-made files.
 """
 
 import csv
-import math
 
 import pytest
 
 from experiments.analyse import (
-    a12_magnitude,
     analyse,
     compare,
     compare_with_baseline,
-    comparison_pairs,
-    condition_colours,
     convergence,
     convergence_conditions,
-    describe,
     group_ratios,
-    holm,
     nearest_insertion_ratios,
     summarise,
-    vargha_delaney_a12,
 )
 from experiments.configs import MapSpec
+from experiments.plots import condition_colours
 from experiments.run import run_experiment, run_job
 from helpers import TINY_EXPERIMENT, TINY_STUDY
 from tsp.baselines import nearest_insertion_tour
@@ -52,56 +46,6 @@ def runs_with_ratio(condition, ratio_of_seed, n_runs=10):
         make_record(condition, seed, {("uniform", 50): [ratio_of_seed(seed)]})
         for seed in range(n_runs)
     ]
-
-
-# --- Vargha-Delaney A12 -------------------------------------------------
-
-def test_a12_is_one_half_for_identical_samples():
-    assert vargha_delaney_a12([1, 2, 3], [1, 2, 3]) == 0.5
-
-
-def test_a12_is_one_when_every_first_value_is_larger():
-    assert vargha_delaney_a12([5, 6], [1, 2, 3]) == 1.0
-
-
-def test_a12_counts_ties_as_half():
-    # 3>1, 3>2, 3=3, 4>1, 4>2, 4>3  ->  5.5 of 6 comparisons
-    assert math.isclose(vargha_delaney_a12([3, 4], [1, 2, 3]), 5.5 / 6)
-
-
-@pytest.mark.parametrize(
-    "a12, label",
-    [(0.5, "negligible"), (0.53, "negligible"), (0.6, "small"),
-     (0.4, "small"), (0.62, "small"), (0.38, "small"), (0.66, "medium"),
-     (0.68, "medium"), (0.75, "large"), (0.2, "large")],
-)
-def test_a12_magnitude_uses_vargha_delaney_thresholds(a12, label):
-    assert a12_magnitude(a12) == label
-
-
-# --- Holm correction ----------------------------------------------------
-
-def test_holm_adjusts_p_values_and_keeps_their_order():
-    adjusted = holm([0.01, 0.04, 0.03])
-
-    assert adjusted == pytest.approx([0.03, 0.06, 0.06])
-
-
-def test_holm_never_reports_a_p_value_above_one():
-    assert holm([0.5, 0.6]) == [1.0, 1.0]
-
-
-# --- Descriptive statistics ---------------------------------------------
-
-def test_describe_reports_best_worst_mean_median_and_sample_std():
-    stats = describe([3.0, 1.0, 2.0])
-
-    assert stats == {"n": 3, "best": 1.0, "worst": 3.0,
-                     "mean": 2.0, "median": 2.0, "std": 1.0}
-
-
-def test_describe_reports_no_spread_for_a_single_run():
-    assert math.isnan(describe([2.0])["std"])
 
 
 # --- From records to per-run ratios -------------------------------------
@@ -218,14 +162,6 @@ def test_nearest_insertion_refuses_maps_that_no_longer_match_the_record():
 
 
 # --- Studies with many conditions ----------------------------------------
-
-def test_conditions_are_compared_with_the_reference_when_one_is_set():
-    assert comparison_pairs(["ref", "a", "b"], "ref") == [("ref", "a"), ("ref", "b")]
-
-
-def test_every_pair_is_compared_when_there_is_no_reference():
-    assert comparison_pairs(["x", "a", "b"], None) == [("x", "a"), ("x", "b"), ("a", "b")]
-
 
 def test_convergence_by_evaluations_follows_the_best_fitness_found_so_far():
     first = make_record("A", 0, {}, history=[1.0, 1.1])   # worse later: best stays 1.0

@@ -13,92 +13,29 @@ the same directory:
 The measure is each run's mean GP/NN tour-length ratio on a group of test
 maps (lower is better; below 1.0 beats nearest neighbour). "all" averages
 every test map. It can be run on a partial results file while an experiment
-is still running.
-
-Statistics: Wilcoxon rank-sum test (computed as the equivalent Mann-Whitney
-U test, two-sided), Holm-corrected across the test groups of one comparison,
-with the Vargha-Delaney A12 effect size.
+is still running. The statistics are described in stats.py.
 """
 
 from __future__ import annotations
 
 import argparse
-import csv
-import itertools
-import json
 import math
 from pathlib import Path
 
-import matplotlib
+from .plots import (REFERENCE_GREY, TEXT_INK, condition_colours, group_lines,
+                    grouped_boxplot, style_axes)
 
-matplotlib.use("Agg")  # write files only; no window needed
-
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt  # noqa: E402  (after plots selects the Agg backend)
 import numpy as np  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
-from matplotlib.lines import Line2D  # noqa: E402
-from scipy.stats import mannwhitneyu  # noqa: E402
 
 from tsp.baselines import nearest_insertion_tour, nearest_neighbour_tour  # noqa: E402
 
 from .configs import MapSpec  # noqa: E402
+from .results import load_experiment, write_csv  # noqa: E402
+from .stats import comparison_pairs, describe, rank_sum, with_holm  # noqa: E402
 
 ALL_MAPS = "all"
-
-# Two conditions: the slide colours (teal, coral). More: a categorical palette
-# whose order keeps neighbouring boxes and lines apart for colour-blind
-# readers. Both were checked with a colour-blindness validator.
-CONDITION_COLOURS = ("#2A9D8F", "#E76F51")
-MANY_CONDITION_COLOURS = ("#257de0", "#f47230", "#00b894", "#f2a600",
-                          "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
-REFERENCE_GREY = "#8A8A8A"
-TEXT_INK = "#264653"
-
-
-# --- Statistics -----------------------------------------------------------
-
-def vargha_delaney_a12(x, y) -> float:
-    """Probability that a value from x is larger than one from y (ties count half)."""
-    x = np.asarray(x, dtype=float)[:, None]
-    y = np.asarray(y, dtype=float)[None, :]
-    return float(((x > y).sum() + 0.5 * (x == y).sum()) / (x.size * y.size))
-
-
-def a12_magnitude(a12: float) -> str:
-    """Vargha & Delaney's labels: distance from 0.5 of 0.06, 0.14 and 0.21."""
-    distance = abs(a12 - 0.5)
-    if distance < 0.06:
-        return "negligible"
-    if distance < 0.14:
-        return "small"
-    if distance < 0.21:
-        return "medium"
-    return "large"
-
-
-def holm(p_values) -> list[float]:
-    """Holm-Bonferroni adjusted p-values, in the order given."""
-    m = len(p_values)
-    order = sorted(range(m), key=lambda i: p_values[i])
-    adjusted = [0.0] * m
-    running_max = 0.0
-    for rank, i in enumerate(order):
-        running_max = max(running_max, (m - rank) * p_values[i])
-        adjusted[i] = min(1.0, running_max)
-    return adjusted
-
-
-def describe(values) -> dict:
-    """Best (lowest), worst, mean, median and sample standard deviation."""
-    values = np.asarray(values, dtype=float)
-    return {
-        "n": int(values.size),
-        "best": float(values.min()),
-        "worst": float(values.max()),
-        "mean": float(values.mean()),
-        "median": float(np.median(values)),
-        "std": float(values.std(ddof=1)) if values.size > 1 else math.nan,
-    }
 
 
 # --- From run records to per-run measures ---------------------------------
@@ -167,9 +104,8 @@ def compare(records, first: str, second: str) -> list[dict]:
     than a run of `second`: above 0.5 means `second` tends to do better.
     """
     table = _ratios_by_condition(records, [first, second])
-    groups = list(table[first])
     rows = []
-    for group in groups:
+    for group in table[first]:
         x, y = table[first][group], table[second][group]
         rows.append({
             "first": first,
@@ -177,13 +113,9 @@ def compare(records, first: str, second: str) -> list[dict]:
             "group": group,
             "median_first": float(np.median(x)),
             "median_second": float(np.median(y)),
-            "p": float(mannwhitneyu(x, y, alternative="two-sided").pvalue),
-            "a12": vargha_delaney_a12(x, y),
+            **rank_sum(x, y),
         })
-    for row, adjusted in zip(rows, holm([row["p"] for row in rows])):
-        row["p_holm"] = adjusted
-        row["magnitude"] = a12_magnitude(row["a12"])
-    return rows
+    return with_holm(rows)
 
 
 def compare_with_baseline(records, conditions, baseline: dict[str, float]) -> list[dict]:
@@ -245,29 +177,7 @@ def convergence_conditions(records, conditions) -> list[str]:
             if all(_training_fitness(r) == "nn_ratio" for r in records if r["condition"] == c)]
 
 
-def comparison_pairs(conditions, reference: str | None) -> list[tuple[str, str]]:
-    """Compare every condition with the reference, or every pair if there is none."""
-    if reference is not None:
-        return [(reference, c) for c in conditions if c != reference]
-    return list(itertools.combinations(conditions, 2))
-
-
 # --- Figures ----------------------------------------------------------------
-
-def condition_colours(conditions) -> dict[str, str]:
-    """A fixed colour per condition, in the order the experiment defines them."""
-    palette = CONDITION_COLOURS if len(conditions) <= 2 else MANY_CONDITION_COLOURS
-    if len(conditions) > len(palette):
-        raise ValueError(f"figures support at most {len(palette)} conditions")
-    return dict(zip(conditions, palette))
-
-
-def style_axes(ax) -> None:
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.grid(axis="y", color="#E5E5E5", linewidth=0.8)
-    ax.set_axisbelow(True)
-    ax.tick_params(colors=TEXT_INK)
-
 
 def _reference_line(ax, label_side: str = "right") -> None:
     ax.axhline(1.0, color=REFERENCE_GREY, linestyle="--", linewidth=1)
@@ -324,28 +234,13 @@ def plot_test_ratios(records, conditions, path: Path, baseline=None) -> None:
     table = _ratios_by_condition(records, conditions)
     colours = condition_colours(conditions)
     groups = list(table[conditions[0]])
-    width = 0.8 / len(conditions)
     fig, ax = plt.subplots(figsize=(10, 4.5) if len(conditions) <= 2 else (15, 5.5))
-    for k, condition in enumerate(conditions):
-        positions = [g + (k - (len(conditions) - 1) / 2) * width for g in range(len(groups))]
-        ax.boxplot(
-            [table[condition][group] for group in groups],
-            positions=positions, widths=width * 0.85, patch_artist=True,
-            boxprops={"facecolor": colours[condition], "edgecolor": "white"},
-            medianprops={"color": TEXT_INK, "linewidth": 1.5},
-            whiskerprops={"color": colours[condition]},
-            capprops={"color": colours[condition]},
-            flierprops={"marker": "o", "markersize": 4,
-                        "markerfacecolor": colours[condition], "markeredgecolor": "white"},
-        )
+    grouped_boxplot(ax, {c: [table[c][group] for group in groups] for c in conditions},
+                    conditions, colours)
     handles = [Patch(color=colours[c], label=c) for c in conditions]
     if baseline is not None:
-        ax.hlines([baseline[group] for group in groups],
-                  [g - 0.45 for g in range(len(groups))],
-                  [g + 0.45 for g in range(len(groups))],
-                  colors=TEXT_INK, linestyles=":", linewidth=1.5, zorder=3)
-        handles.append(Line2D([], [], color=TEXT_INK, linestyle=":", linewidth=1.5,
-                              label="nearest insertion"))
+        handles.append(group_lines(ax, [baseline[group] for group in groups],
+                                   TEXT_INK, ":", "nearest insertion"))
     _reference_line(ax, label_side="left")
     style_axes(ax)
     ax.set_xticks(range(len(groups)), groups)
@@ -362,35 +257,7 @@ def plot_test_ratios(records, conditions, path: Path, baseline=None) -> None:
     plt.close(fig)
 
 
-# --- Files and command line -----------------------------------------------------
-
-def load_runs(results_dir: Path) -> list[dict]:
-    with open(Path(results_dir) / "runs.jsonl") as file:
-        return [json.loads(line) for line in file if line.strip()]
-
-
-def read_metadata(results_dir: Path) -> dict:
-    path = Path(results_dir) / "metadata.json"
-    return json.loads(path.read_text()) if path.exists() else {}
-
-
-def condition_order(results_dir: Path, records) -> list[str]:
-    """Conditions in the order the experiment defines them, if known."""
-    present = {record["condition"] for record in records}
-    metadata_path = Path(results_dir) / "metadata.json"
-    if metadata_path.exists():
-        defined = [c["name"] for c in
-                   json.loads(metadata_path.read_text())["experiment"]["conditions"]]
-        return [c for c in defined if c in present]
-    return sorted(present)
-
-
-def write_csv(path: Path, rows: list[dict]) -> None:
-    with open(path, "w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
-
+# --- Command line -----------------------------------------------------------
 
 def _print_tables(summary, comparisons, baseline_rows) -> None:
     print(f"{'condition':<22}{'group':<16}{'n':>4}{'best':>9}{'median':>9}"
@@ -415,11 +282,7 @@ def _print_tables(summary, comparisons, baseline_rows) -> None:
 def analyse(results_dir: Path, quiet: bool = False) -> None:
     """Write the tables and figures for one results directory."""
     results_dir = Path(results_dir)
-    records = load_runs(results_dir)
-    if not records:
-        raise ValueError(f"no runs recorded in {results_dir / 'runs.jsonl'}")
-    conditions = condition_order(results_dir, records)
-    experiment = read_metadata(results_dir).get("experiment", {})
+    records, conditions, experiment = load_experiment(results_dir)
     reference = experiment.get("reference")
     shared_maps = len({tuple(c["training_layouts"])
                        for c in experiment.get("conditions", [])}) == 1
