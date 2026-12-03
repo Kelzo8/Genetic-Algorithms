@@ -6,7 +6,7 @@ from GP.primitives import FUNCTIONS
 from tsp.baselines import nearest_neighbour_tour
 from tsp.constructor import construct_tour
 from tsp.datasets import generate_uniform_map
-from tsp.features import candidate_features
+from tsp.features import feature_arrays
 from tsp.fitness import make_fitness_function
 from tsp.instance import TSPInstance
 
@@ -27,17 +27,28 @@ def test_tour_length_includes_return_to_start():
     assert FOUR_CITIES.tour_length([0, 1, 2, 3, 0]) == 14.0
 
 
-def test_candidate_features_include_excluding_candidate_centroid():
-    result = candidate_features(FOUR_CITIES, 0, 0, [1, 2, 3], FOUR_CITIES.distance_matrix())
-    assert result[1]["D_cn"] == result[1]["D_in"] == 3.0
-    assert math.isclose(result[1]["D_c"], math.sqrt(18.25))
-    assert result[2]["D_cn"] == result[2]["D_in"] == 5.0
-    assert result[2]["D_c"] == 2.5
-    assert result[3]["D_cn"] == result[3]["D_in"] == 4.0
-    assert math.isclose(result[3]["D_c"], math.sqrt(13.0))
+def features(current_city, start_city, candidates):
+    return feature_arrays(FOUR_CITIES.coordinates, FOUR_CITIES.distance_matrix(),
+                          current_city, start_city, np.array(candidates))
 
-    only_one = candidate_features(FOUR_CITIES, 2, 0, [3], FOUR_CITIES.distance_matrix())
-    assert only_one[3]["D_c"] == 0.0
+
+def test_d_c_is_the_distance_to_the_centroid_of_the_other_candidates():
+    result = features(current_city=0, start_city=0, candidates=[1, 2, 3])
+
+    np.testing.assert_allclose(result["D_c"], [math.sqrt(18.25), 2.5, math.sqrt(13.0)])
+
+
+def test_d_cn_measures_from_the_current_city_and_d_in_from_the_start():
+    # Rectangle 0 (0,0), 1 (3,0), 2 (3,4), 3 (0,4); the tour is at city 1.
+    result = features(current_city=1, start_city=0, candidates=[2, 3])
+
+    np.testing.assert_allclose(result["D_cn"], [4.0, 5.0])
+    np.testing.assert_allclose(result["D_in"], [5.0, 4.0])
+    np.testing.assert_allclose(result["D_c"], [5.0, 4.0])  # the other candidate's city
+
+
+def test_the_last_candidate_has_no_other_candidates_so_d_c_is_zero():
+    assert features(current_city=2, start_city=0, candidates=[3])["D_c"].tolist() == [0.0]
 
 
 def test_constructed_tour_visits_each_city_once_and_closes():
