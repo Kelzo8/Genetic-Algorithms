@@ -43,7 +43,6 @@ python -m experiments.run gp_study_smoke    # the GP study's pipeline in seconds
 python -m experiments.run gp_study          # 30 runs × 7 conditions, about 2.5 hours on 8 cores
 python -m experiments.run layout_diversity --runs 5 --workers 4
 python -m experiments.run gp_study --resume results/gp_study-<timestamp>  # after an interruption
-python -m experiments.run gp_study --seeds 0-14  # only these seeds
 ```
 
 The experiments (all defined in `experiments/configs.py`):
