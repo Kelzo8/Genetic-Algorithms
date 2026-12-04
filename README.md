@@ -111,7 +111,9 @@ To analyse a results directory (this also works while the experiment is still ru
 python -m experiments.analyse results/<experiment>-<timestamp>
 ```
 
-This prints summary and comparison tables and writes `summary.csv`,
+This prints summary and comparison tables and writes `summary.csv`
+(including the success rate: the share of runs whose rule gives shorter
+tours than nearest neighbour),
 `comparison.csv`, `baselines.csv` (each condition against nearest insertion),
 `convergence.png` and `test_ratios.png` into that directory.
 The comparison uses a Wilcoxon rank-sum test with Holm correction across the
@@ -129,3 +131,12 @@ Each rule builds its tour on the instance fitted to the 0-100 training square
 original coordinates, so gaps to the published optima are exact. This writes
 `tsplib_runs.csv`, `tsplib_summary.csv`, `tsplib_comparison.csv` and
 `tsplib_gaps.png`.
+
+To draw one run's tour on a TSPLIB instance beside nearest neighbour and the
+optimal tour (writes `tour_<condition>_seed<seed>_<instance>.png`), or
+animate the rule and nearest neighbour building their tours (`--animate`, a GIF):
+
+```bash
+python -m experiments.draw_tour results/gp_study gp_default 23 pr76
+python -m experiments.draw_tour results/gp_study gp_default 23 pr76 --animate
+```

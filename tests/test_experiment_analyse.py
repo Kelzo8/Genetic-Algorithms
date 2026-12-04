@@ -74,6 +74,15 @@ def test_summary_has_one_row_per_condition_and_group():
     ]
 
 
+
+def test_success_rate_is_the_share_of_runs_shorter_than_nearest_neighbour():
+    ratios = [0.9, 1.0, 1.1, 0.95]  # a tie with nearest neighbour is not a success
+    records = runs_with_ratio("A", lambda seed: ratios[seed], n_runs=4)
+
+    rows = summarise(records, ["A"])
+
+    assert [row["success_rate"] for row in rows] == [0.5, 0.5]
+
 # --- Comparing two conditions -------------------------------------------
 
 def test_comparison_detects_a_condition_that_is_always_better():

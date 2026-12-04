@@ -4,7 +4,8 @@
 
 Reads runs.jsonl (and metadata.json for the condition order) and writes, in
 the same directory:
-  summary.csv      best/worst/mean/median/std of each condition, per test group
+  summary.csv      best/worst/mean/median/std and success rate of each
+                   condition, per test group
   comparison.csv   each pair of conditions compared, per test group
   baselines.csv    each condition against nearest insertion, per test group
   convergence.png  best training fitness per generation
@@ -12,7 +13,9 @@ the same directory:
 
 The measure is each run's mean GP/NN tour-length ratio on a group of test
 maps (lower is better; below 1.0 beats nearest neighbour). "all" averages
-every test map. It can be run on a partial results file while an experiment
+every test map. A run succeeds on a group if its ratio is below 1.0 (shorter
+tours than nearest neighbour); the success rate is the share of runs that
+succeed. It can be run on a partial results file while an experiment
 is still running. The statistics are described in stats.py.
 """
 
@@ -88,10 +91,12 @@ def _ratios_by_condition(records, conditions) -> dict[str, dict[str, list[float]
 
 
 def summarise(records, conditions) -> list[dict]:
-    """One row of descriptive statistics per condition and test group."""
+    """One row of descriptive statistics and the success rate (share of runs
+    with shorter tours than nearest neighbour) per condition and test group."""
     table = _ratios_by_condition(records, conditions)
     return [
-        {"condition": condition, "group": group, **describe(ratios)}
+        {"condition": condition, "group": group, **describe(ratios),
+         "success_rate": sum(ratio < 1.0 for ratio in ratios) / len(ratios)}
         for condition in conditions
         for group, ratios in table[condition].items()
     ]
@@ -261,10 +266,11 @@ def plot_test_ratios(records, conditions, path: Path, baseline=None) -> None:
 
 def _print_tables(summary, comparisons, baseline_rows) -> None:
     print(f"{'condition':<22}{'group':<16}{'n':>4}{'best':>9}{'median':>9}"
-          f"{'mean':>9}{'worst':>9}{'std':>9}")
+          f"{'mean':>9}{'worst':>9}{'std':>9}  success")
     for row in summary:
         print(f"{row['condition']:<22}{row['group']:<16}{row['n']:>4}"
-              + "".join(f"{row[k]:>9.4f}" for k in ("best", "median", "mean", "worst", "std")))
+              + "".join(f"{row[k]:>9.4f}" for k in ("best", "median", "mean", "worst", "std"))
+              + f"  {row['success_rate']:>6.0%}")
     for (first, second), rows in comparisons.items():
         print(f"\n{first} vs {second}: A12 = P(a run of {second} beats a run of {first})")
         print(f"{'group':<16}{'median 1st':>11}{'median 2nd':>11}{'p':>10}"
