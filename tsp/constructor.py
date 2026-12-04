@@ -14,11 +14,7 @@ def construct_tour(
     terminals: Sequence[object],
     functions: Mapping[str, tuple[Callable[..., object], int]],
 ) -> list[int]:
-    """Build a closed tour, selecting the highest-scoring unvisited city.
-
-    This is the hot loop of every fitness evaluation, so features are kept as
-    arrays (one value per candidate) rather than per-city dictionaries.
-    """
+    """Build a closed tour, always moving to the unvisited city with the highest priority."""
     if instance.n_cities == 0:
         raise ValueError("cannot construct a tour for an instance with no cities")
 

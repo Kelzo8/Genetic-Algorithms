@@ -1,9 +1,4 @@
-"""Analysis of experiment results: statistics, tables and figures.
-
-The statistics are checked against values worked out by hand. The
-end-to-end test analyses the real output of a tiny experiment, so the
-contract between run.py and analyse.py is tested without hand-made files.
-"""
+"""Analysis of experiment results: statistics, tables and figures."""
 
 import csv
 

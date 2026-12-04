@@ -1,12 +1,7 @@
-"""What each experiment is: its conditions, maps, seeds and GP settings.
+"""Experiment definitions: conditions, maps, seeds and GP settings.
 
-Pure data and pure functions only. run.py executes these definitions.
-
-Seeds: every map is generated from its own seed, chosen so the training,
-validation and test sets can never share a map:
-  training map i of run s:  1_000_000 + 1000 * s + i
-  validation map i:         2_000_000 + i
-  test map i:               3_000_000 + i
+Map seeds never overlap: training 1_000_000 + 1000 * run + i,
+validation 2_000_000 + i, test 3_000_000 + i.
 """
 
 from __future__ import annotations
@@ -107,12 +102,7 @@ def _sizes(size_range: tuple[int, int], count: int, seed: int) -> list[int]:
 def training_maps(
     experiment: ExperimentConfig, condition: Condition, run_seed: int
 ) -> list[MapSpec]:
-    """Training maps for one run.
-
-    City counts come from the run seed alone, and map i always has the same
-    seed, so conditions with the same number of maps are paired: they differ
-    only in the layout of each map.
-    """
+    """Training maps for one run; conditions with as many maps get the same sizes and seeds."""
     if not 0 <= run_seed <= MAX_RUN_SEED:
         raise ValueError(f"run_seed must be between 0 and {MAX_RUN_SEED}")
     layouts = condition.training_layouts
@@ -170,9 +160,7 @@ SMOKE = replace(
     gp=TSPGPConfig(population_size=10, generations=2),
 )
 
-# Baseline, sensitivity and ablation, all on condition A's training maps. Each
-# variant changes one setting from the default; gp_default reproduces
-# condition A of LAYOUT_DIVERSITY exactly (same maps, settings and seeds).
+# Baseline, sensitivity and ablation on condition A's maps; gp_default equals condition A.
 UNIFORM_ONLY = ("uniform",) * 10
 DEFAULT_GP = TSPGPConfig()
 # Mean number of training evaluations of condition A's 30 GP runs in

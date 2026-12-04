@@ -22,12 +22,8 @@ def nearest_neighbour_tour(instance: TSPInstance) -> list[int]:
 
 
 def nearest_insertion_tour(instance: TSPInstance) -> list[int]:
-    """Return a closed nearest-insertion tour starting at city zero.
-
-    Starting from city zero, repeatedly take the unvisited city closest to
-    any city already in the tour, and insert it where it adds the least
-    length. Ties go to the lowest city index and the earliest position.
-    """
+    """Closed nearest-insertion tour from city zero: repeatedly add the city closest
+    to the tour where it adds the least length (ties: lowest index, earliest position)."""
     if instance.n_cities == 0:
         raise ValueError("cannot construct a tour for an instance with no cities")
 

@@ -1,8 +1,4 @@
-"""Evaluating saved rules on TSPLIB instances.
-
-The end-to-end tests use the real output of a tiny experiment and two real
-TSPLIB instances, so they check the whole path from saved rule to gap.
-"""
+"""Evaluating saved rules on TSPLIB instances, from a tiny experiment's real output."""
 
 import csv
 import json

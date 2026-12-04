@@ -1,9 +1,5 @@
-"""Statistics shared by the analyses: descriptive statistics and comparisons.
-
-Two conditions are compared with the Wilcoxon rank-sum test (computed as the
-equivalent Mann-Whitney U test, two-sided), Holm-corrected across the groups
-of one comparison, with the Vargha-Delaney A12 effect size.
-"""
+"""Statistics: descriptive summaries, Wilcoxon rank-sum (as Mann-Whitney U),
+Holm correction and the Vargha-Delaney A12 effect size."""
 
 from __future__ import annotations
 

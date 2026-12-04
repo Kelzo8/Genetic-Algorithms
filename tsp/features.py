@@ -10,11 +10,7 @@ def feature_arrays(
     start_city: int,
     candidates: np.ndarray,
 ) -> dict[str, np.ndarray]:
-    """Each feature as an array with one value per candidate (in `candidates` order).
-
-    ``D_c`` measures from the current city to the centroid of all remaining
-    unvisited cities after the candidate is removed.
-    """
+    """D_cn, D_in and D_c per candidate; D_c uses the centroid of the other unvisited cities."""
     d_cn = distances[current_city, candidates]
     d_in = distances[start_city, candidates]
     if len(candidates) == 1:

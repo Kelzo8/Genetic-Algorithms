@@ -1,8 +1,4 @@
-"""Running experiments: one run's record, and the files a full experiment writes.
-
-Uses a tiny experiment so the whole pipeline (GP, test evaluation, worker
-processes, files on disk) runs for real in a few seconds, with no mocks.
-"""
+"""Running experiments end to end on a tiny experiment, with no mocks."""
 
 import json
 import math

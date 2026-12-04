@@ -1,22 +1,6 @@
 """Analyse an experiment's results: statistics tables and figures.
 
-    python -m experiments.analyse results/layout_diversity-993d1b8
-
-Reads runs.jsonl (and metadata.json for the condition order) and writes, in
-the same directory:
-  summary.csv      best/worst/mean/median/std and success rate of each
-                   condition, per test group
-  comparison.csv   each pair of conditions compared, per test group
-  baselines.csv    each condition against nearest insertion, per test group
-  convergence.png  best training fitness per generation
-  test_ratios.png  distribution of test ratios per condition and test group
-
-The measure is each run's mean GP/NN tour-length ratio on a group of test
-maps (lower is better; below 1.0 beats nearest neighbour). "all" averages
-every test map. A run succeeds on a group if its ratio is below 1.0 (shorter
-tours than nearest neighbour); the success rate is the share of runs that
-succeed. It can be run on a partial results file while an experiment
-is still running. The statistics are described in stats.py.
+Each run is measured by its mean GP/NN tour-length ratio (below 1.0 beats nearest neighbour).
 """
 
 from __future__ import annotations
@@ -59,13 +43,8 @@ def group_ratios(record: dict) -> dict[str, float]:
 
 
 def nearest_insertion_ratios(record: dict) -> dict[str, float]:
-    """Mean nearest-insertion/NN ratio per test group, on a record's test maps.
-
-    Every run uses the same test maps, so any one record will do. Maps are
-    rebuilt from their recorded layout, size and seed. If a rebuilt map's
-    nearest-neighbour length differs from the record (say, a generator
-    changed after the run), this raises rather than compare different maps.
-    """
+    """Mean nearest-insertion/NN ratio per test group, on maps rebuilt from a
+    record; raises if a rebuilt map no longer matches the record."""
     def ratio(result):
         instance = MapSpec(result["layout"], result["n_cities"], result["seed"]).build()
         nn_length = instance.tour_length(nearest_neighbour_tour(instance))
@@ -103,11 +82,7 @@ def summarise(records, conditions) -> list[dict]:
 
 
 def compare(records, first: str, second: str) -> list[dict]:
-    """Compare two conditions on every test group.
-
-    a12 is the probability that a run of `first` has a higher (worse) ratio
-    than a run of `second`: above 0.5 means `second` tends to do better.
-    """
+    """Compare two conditions per test group; a12 above 0.5 means `second` does better."""
     table = _ratios_by_condition(records, [first, second])
     rows = []
     for group in table[first]:
@@ -142,14 +117,8 @@ def compare_with_baseline(records, conditions, baseline: dict[str, float]) -> li
 
 
 def convergence(records, conditions) -> dict[str, dict]:
-    """Median and quartiles of training fitness, per condition.
-
-    If every run recorded evaluations_history, x is the number of training
-    evaluations and y the best fitness found so far, so methods and population
-    sizes that use different numbers of evaluations per generation share one
-    axis (a run that has finished keeps its final value). Otherwise x is the
-    generation and y the best fitness in that generation.
-    """
+    """Median and quartiles of best training fitness per condition, by training
+    evaluations if every run recorded them, otherwise by generation."""
     curves = {}
     for condition in conditions:
         runs = [r for r in records if r["condition"] == condition]

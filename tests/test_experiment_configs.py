@@ -1,8 +1,4 @@
-"""The experiment design: which maps each condition and run sees.
-
-These tests state the design rules from Journal.md (23/11/26) as checks on
-the maps produced, so a change to configs.py cannot silently break them.
-"""
+"""The experiment design: which maps each condition and run sees."""
 
 from collections import Counter
 from dataclasses import asdict

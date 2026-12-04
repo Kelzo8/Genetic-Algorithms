@@ -1,9 +1,6 @@
-"""TSPLIB instances: reading files, TSPLIB tour lengths and known optima.
+"""TSPLIB EUC_2D instances: reading files, rounded tour lengths and known optima.
 
-The instances in data/tsplib/ (*.tsp, and *.opt.tour optimal tours) are from
-TSPLIB95: https://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/
-Only EUC_2D problems are supported. TSPLIB measures a tour by rounding each
-edge's Euclidean length to the nearest integer and summing; OPTIMA use that rule.
+Data from TSPLIB95: https://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/
 """
 
 from __future__ import annotations

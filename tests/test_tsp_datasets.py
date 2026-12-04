@@ -1,8 +1,4 @@
-"""Behaviour of the random map generators in tsp.datasets.
-
-Tests check only what a caller can see (the coordinates returned), not
-how the generator places cities, so the generator can be refactored freely.
-"""
+"""Behaviour of the random map generators in tsp.datasets."""
 
 import numpy as np
 import pytest

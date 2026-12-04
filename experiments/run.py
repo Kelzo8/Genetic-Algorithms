@@ -1,17 +1,6 @@
 """Run an experiment: every (condition, seed) pair, in parallel.
 
-    python -m experiments.run smoke                  # check the pipeline (seconds)
-    python -m experiments.run layout_diversity       # the full study
-    python -m experiments.run layout_diversity --runs 5 --workers 4
-    python -m experiments.run gp_study --resume results/gp_study-...  # after an interruption
-
-Results go to a new directory (default results/<experiment>-<timestamp>/):
-  metadata.json  the experiment settings, git commit and library versions
-  runs.jsonl     one JSON record per run, written as each run finishes, so
-                 an interrupted experiment keeps the runs that completed
-
-Each record stores the selected rule, so it can be tested later on new maps
-(e.g. TSPLIB) without rerunning GP: GP.tree.from_json(record["rule"]).
+Writes metadata.json and runs.jsonl (one record per run, with its rule) to a new results directory.
 """
 
 from __future__ import annotations
@@ -148,13 +137,8 @@ def run_experiment(
     quiet: bool = False,
     resume: bool = False,
 ) -> Path:
-    """Run every (condition, seed) pair and write the results to out_dir.
-
-    out_dir must not exist yet, so earlier results are never overwritten,
-    unless resume=True: then out_dir must hold this same experiment, and only
-    the runs not yet recorded are run and appended.
-    workers=None uses every CPU core; workers=1 runs in this process.
-    """
+    """Run every (condition, seed) pair into a new out_dir, or finish an
+    interrupted one (resume=True). workers=1 runs in this process."""
     out_dir = Path(out_dir)
     if resume:
         done = _prepare_resume(experiment, out_dir)

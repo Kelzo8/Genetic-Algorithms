@@ -8,9 +8,7 @@ matplotlib.use("Agg")  # write files only; no window needed
 
 from matplotlib.lines import Line2D  # noqa: E402
 
-# Two conditions: the slide colours (teal, coral). More: a categorical palette
-# whose order keeps neighbouring boxes and lines apart for colour-blind
-# readers. Both were checked with a colour-blindness validator.
+# Slide colours for two conditions; a colour-blind-safe palette for more.
 CONDITION_COLOURS = ("#2A9D8F", "#E76F51")
 MANY_CONDITION_COLOURS = ("#257de0", "#f47230", "#00b894", "#f2a600",
                           "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
@@ -34,10 +32,7 @@ def style_axes(ax) -> None:
 
 
 def grouped_boxplot(ax, values, conditions, colours) -> None:
-    """One box per condition side by side at each group's x position.
-
-    values[condition] holds one list of per-run values for each group.
-    """
+    """One box per condition at each group; values[condition] has one list per group."""
     width = 0.8 / len(conditions)
     for k, condition in enumerate(conditions):
         n_groups = len(values[condition])

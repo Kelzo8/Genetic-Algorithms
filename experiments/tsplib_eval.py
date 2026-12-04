@@ -1,22 +1,7 @@
 """Test an experiment's saved rules on TSPLIB instances with known optima.
 
-    python -m experiments.tsplib_eval results/layout_diversity-993d1b8
-
-No GP is rerun: each run's selected rule is reloaded from runs.jsonl. Each
-rule builds its tour on the TSPLIB map fitted to the 0-100 square the rules
-were trained in (the map's shape is unchanged). Tours are then measured on
-the original coordinates with TSPLIB's rounded distances, so gaps to the
-published optima are exact. Nearest neighbour and nearest insertion run on
-the original coordinates.
-
-Writes into the results directory:
-  tsplib_runs.csv        every run on every instance (tour lengths)
-  tsplib_summary.csv     gap to optimum per condition and instance
-  tsplib_comparison.csv  conditions compared per instance (rank-sum, Holm, A12)
-  tsplib_gaps.png        gap to optimum per instance, with both baselines
-
-A gap is length / optimum - 1 (0.05 means 5% longer than optimal). "all"
-averages each run's gaps over every instance.
+Rules run on the map fitted to the 0-100 square; tours are measured with
+TSPLIB's rounded distances.
 """
 
 from __future__ import annotations

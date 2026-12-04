@@ -21,11 +21,8 @@ def make_fitness_function(
     functions: Mapping[str, tuple[Callable[..., object], int]],
     normalise: bool = True,
 ) -> Callable[[object], float]:
-    """Return mean GP/NN ratio, adapting the paper's reciprocal-length fitness.
-
-    normalise=False gives the mean raw tour length instead, which ranks rules
-    the same way as Gil-Gala et al.'s reciprocal of mean length (the ablation).
-    """
+    """Mean GP/NN tour-length ratio; normalise=False gives the mean raw length
+    (Gil-Gala et al.'s fitness, used in the ablation)."""
     instances = tuple(training_instances)
     if not instances:
         raise ValueError("training_instances must not be empty")
@@ -65,11 +62,7 @@ def make_fitness_function(
 
 
 class CachedFitness:
-    """Score each distinct tree once; a NaN score counts as infinitely bad.
-
-    GP and random search both score trees through this, so they treat every
-    tree the same way, and len() is the number of distinct trees evaluated.
-    """
+    """Score each distinct tree once (NaN counts as infinity); len() is the number scored."""
 
     def __init__(self, fitness: Callable[[object], float]):
         self._fitness = fitness

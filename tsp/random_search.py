@@ -1,12 +1,7 @@
-"""Random search over rules: the baseline the GP is compared against.
+"""Random search over rules: the GP's baseline, with the same evaluation budget.
 
-Random search is GP with selection and variation removed. Each block of
-config.population_size trees is a fresh ramped half-and-half population (the
-same distribution GP starts from). The best rule found so far after each
-block is a candidate, and the final rule is chosen on the validation maps,
-exactly as GP chooses among its per-generation bests. Search stops once
-`budget` distinct trees have been evaluated, so with the GP's mean number of
-training evaluations the two methods get the same budget.
+Scores fresh ramped half-and-half trees and picks the final rule on the
+validation maps, as GP does.
 """
 
 from __future__ import annotations
@@ -30,11 +25,7 @@ def run_tsp_random_search(
     budget: int,
     config: TSPGPConfig = DEFAULT_TSP_GP_CONFIG,
 ) -> TSPGPResult:
-    """Evaluate up to `budget` distinct random rules; return the validation-selected one.
-
-    generation_history holds the best training fitness found so far after
-    each block; it ends early if a block produces no tree not seen before.
-    """
+    """Evaluate up to `budget` distinct random rules; return the one best on validation."""
     training_instances = tuple(training_instances)
     validation_instances = tuple(validation_instances)
     if not training_instances or not validation_instances:

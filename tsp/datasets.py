@@ -4,9 +4,7 @@ import numpy as np
 
 from .instance import TSPInstance
 
-# Default cluster spread, as a fraction of map_size / sqrt(n_cities). With
-# 1.0, clustered maps were hard to tell from uniform ones (nearest-neighbour
-# distances only ~20% shorter); 0.3 makes the clusters clearly visible.
+# Spread as a fraction of map_size / sqrt(n_cities); 0.3 gives clearly visible clusters.
 SPREAD_FACTOR = 0.3
 
 
@@ -29,21 +27,9 @@ def generate_clustered_map(
     n_clusters: int | None = None,
     spread: float | None = None,
 ) -> TSPInstance:
-    """Generate cities grouped in Gaussian clusters in the square ``[0, map_size)``.
-
-    Cluster centres are placed uniformly. Each city picks a centre at random
-    and is offset from it by a normal draw with standard deviation ``spread``
-    on each axis, in the style of the DIMACS TSP Challenge clustered instances.
-
-    Defaults: ``n_cities // 10`` clusters (at least one) and
-    ``spread = SPREAD_FACTOR * map_size / sqrt(n_cities)``. Spread and the spacing between
-    centres then both shrink in proportion to ``1 / sqrt(n_cities)``, so a
-    20-city and a 200-city map are equally clustered. That matters when
-    rules trained on small maps are tested on larger ones.
-
-    A city that falls outside the square is redrawn around the same centre,
-    so clustered and uniform maps cover the same area.
-    """
+    """Cities in Gaussian clusters around uniform centres in [0, map_size); cities
+    outside are redrawn. Spread scales with 1/sqrt(n_cities), so every size is
+    equally clustered."""
     if n_cities < 0:
         raise ValueError("n_cities must be non-negative")
     if map_size <= 0:
