@@ -130,3 +130,11 @@ Each rule builds its tour on the instance fitted to the 0-100 training square
 original coordinates, so gaps to the published optima are exact. This writes
 `tsplib_runs.csv`, `tsplib_summary.csv`, `tsplib_comparison.csv` and
 `tsplib_gaps.png`.
+
+## AI declaration
+
+We used an AI coding assistant (Claude Code) for coding and implementation:
+writing and refactoring the code and tests. The design decisions were ours,
+including the research question and hypothesis, building on Gil-Gala et al.'s
+GP framework, the fitness function, how the training, validation and test maps
+are split, and which experiments to run.
