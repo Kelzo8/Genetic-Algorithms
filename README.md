@@ -133,8 +133,4 @@ original coordinates, so gaps to the published optima are exact. This writes
 
 ## AI declaration
 
-We used an AI coding assistant (Claude Code) for coding and implementation:
-writing and refactoring the code and tests. The design decisions were ours,
-including the research question and hypothesis, building on Gil-Gala et al.'s
-GP framework, the fitness function, how the training, validation and test maps
-are split, and which experiments to run.
+We used AI tools to assist with parts of the code implementation, test creation and debugging. The tools provided suggestions and drafts, we reviewed and tested the material, changed or rejected suggestions that did not fit our requirements. We made the final design decisions using our own judgment, including the research question, GP approach, fitness adaptation, experimental setup, and interpretation of results
