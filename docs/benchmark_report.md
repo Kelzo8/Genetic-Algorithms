@@ -35,10 +35,11 @@ same 60 unseen generated maps.
 | A: uniform-only | 10 uniform maps |
 | B: mixed | 5 uniform maps and 5 clustered maps |
 
-Training map sizes were random from 20 to 50 cities. Test maps covered
-uniform and clustered layouts with 50, 100, and 200 cities. We also tested the
-rules on 12 TSPLIB problems with 51 to 280 cities. These use published best
-tour lengths as a reference.
+Training map sizes were random from 20 to 50 cities. We tested on three
+problems with different characteristics: uniform maps (cities spread evenly)
+and clustered maps (cities in tight groups with large gaps between them), each
+with 50, 100 and 200 cities, and 12 TSPLIB problems with 51 to 280 cities.
+TSPLIB is an established external benchmark with published optimal tours.
 
 We used the GP settings from our design: population 200, 100 generations,
 crossover 1.0, mutation 0.02, and maximum depth 8. GP run seeds were 0 to 29.
@@ -136,9 +137,44 @@ that our conclusion is wrong.
 
 Nearest neighbour is the main baseline. Random search is the search-method
 baseline. Nearest insertion is also shown in the saved analysis as an extra
-reference. We report the best, worst, mean, middle value, and standard
-deviation across runs. We also report the share of runs that beat nearest
-neighbour.
+reference.
+
+The tables give full statistics over the 30 runs of each configuration. On
+generated maps the score is the GP/nearest-neighbour ratio averaged over the
+60 test maps. On TSPLIB it is the gap above the optimum averaged over the 12
+problems. Lower is better. "Beat NN" and "Beat NI" count the runs that beat
+nearest neighbour and nearest insertion on that average.
+
+**Generated test maps (GP/nearest-neighbour ratio)**
+
+| Configuration | Best | Worst | Mean | Median | SD | Beat NN |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A: uniform-only (default) | 0.925 | 0.974 | 0.946 | 0.945 | 0.010 | 30/30 |
+| B: mixed | 0.928 | 0.973 | 0.943 | 0.943 | 0.011 | 30/30 |
+| Random search | 0.929 | 0.977 | 0.952 | 0.949 | 0.011 | 30/30 |
+| Population 100 | 0.930 | 0.980 | 0.946 | 0.945 | 0.011 | 30/30 |
+| Population 400 | 0.935 | 0.967 | 0.949 | 0.948 | 0.008 | 30/30 |
+| Mutation 0.1 | 0.930 | 0.979 | 0.947 | 0.945 | 0.009 | 30/30 |
+| Maximum depth 17 | 0.929 | 0.965 | 0.944 | 0.944 | 0.008 | 30/30 |
+| Mean-length fitness | 0.934 | 0.971 | 0.948 | 0.945 | 0.010 | 30/30 |
+
+**TSPLIB (gap above the optimum)**
+
+| Configuration | Best | Worst | Mean | Median | SD (pts) | Beat NN | Beat NI |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A: uniform-only (default) | 10.7% | 21.8% | 18.0% | 18.5% | 2.3 | 30/30 | 15/30 |
+| B: mixed | 13.6% | 26.0% | 17.6% | 16.8% | 2.8 | 29/30 | 21/30 |
+| Random search | 13.9% | 25.2% | 19.6% | 19.6% | 1.9 | 30/30 | 4/30 |
+| Population 100 | 13.0% | 22.1% | 17.5% | 18.0% | 2.3 | 30/30 | 18/30 |
+| Population 400 | 14.3% | 21.6% | 18.4% | 18.8% | 1.8 | 30/30 | 14/30 |
+| Mutation 0.1 | 13.8% | 21.6% | 17.9% | 18.4% | 1.8 | 30/30 | 15/30 |
+| Maximum depth 17 | 12.6% | 21.9% | 17.5% | 18.0% | 2.1 | 30/30 | 19/30 |
+| Mean-length fitness | 12.8% | 23.7% | 18.2% | 18.7% | 2.2 | 30/30 | 14/30 |
+
+Every configuration beats nearest neighbour, so the success rate does not
+separate them. Beating nearest insertion does: only 4 of 30 random-search
+runs manage it, against 15 of 30 default GP runs. Per-group statistics are in
+each folder's `summary.csv` and `tsplib_summary.csv`.
 
 The result folders contain all run records and tables:
 

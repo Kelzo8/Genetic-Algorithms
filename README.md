@@ -14,6 +14,9 @@ settings, copy it to `exercises/config.py` and edit that file. It is ignored by 
 
 ## Setup
 
+Requires Python 3.13. Our results were produced with Python 3.13.3 and
+3.13.18, and the exact library versions are pinned in `requirements.txt`.
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate
@@ -23,8 +26,9 @@ python -m pip install -r requirements.txt
 ## Genetic programming
 
 The GP engine lives in the `GP/` package. Each problem is a separate package
-that supplies its own terminals and fitness function. Run everything from the
-repository root:
+that supplies its own terminals and fitness function. See the
+[architecture diagrams](docs/architecture.md) for how the components fit
+together and the flow of one GP run. Run everything from the repository root:
 
 ```bash
 python -m symreg.main     # symbolic regression sanity check (seed in GP/gp_config.py)
@@ -136,4 +140,4 @@ original coordinates, so gaps to the published optima are exact. This writes
 
 ## AI declaration
 
-We used AI tools to assist with parts of the code implementation, test creation and debugging. The tools provided suggestions and drafts, we reviewed and tested the material, changed or rejected suggestions that did not fit our requirements. We made the final design decisions using our own judgment, including the research question, GP approach, fitness adaptation, experimental setup, and interpretation of results
+We used AI tools to assist with parts of the code implementation, test creation and debugging. The tools provided suggestions and drafts, we reviewed and tested the material, changed or rejected suggestions that did not fit our requirements. We made the final design decisions using our own judgment, including the research question, GP approach, fitness adaptation, experimental setup, and interpretation of results.

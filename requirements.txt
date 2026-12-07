@@ -4,7 +4,7 @@
 
 numpy==2.5.5        # vectorised tree evaluation and distance matrices
 scipy==1.18.1       # statistics: Wilcoxon rank-sum (as scipy.stats.mannwhitneyu)
-matplotlib==3.11.2  # convergence curves and tour plots
+matplotlib==3.11.2  # convergence curves and result plots
 pytest==9.2.0       # unit tests
 
 # Optional: drawing GP trees (GP/visualisation.py). Also needs the Graphviz
