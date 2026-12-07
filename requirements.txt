@@ -6,6 +6,7 @@ numpy==2.5.5        # vectorised tree evaluation and distance matrices
 scipy==1.18.1       # statistics: Wilcoxon rank-sum (as scipy.stats.mannwhitneyu)
 matplotlib==3.11.2  # convergence curves and result plots
 pytest==9.2.0       # unit tests
+imageio-ffmpeg==0.8.2  # ffmpeg binary for the MP4 tour animations
 
 # Optional: drawing GP trees (GP/visualisation.py). Also needs the Graphviz
 # program itself, e.g. `brew install graphviz` on macOS.

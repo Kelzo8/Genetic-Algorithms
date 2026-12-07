@@ -140,6 +140,24 @@ original coordinates, so gaps to the published optima are exact. This writes
 `tsplib_runs.csv`, `tsplib_summary.csv`, `tsplib_comparison.csv` and
 `tsplib_gaps.png`.
 
+### Tour animations
+
+Two MP4 animations show saved rules building tours on the unseen generated
+test maps, one city per frame (a few seconds each, no GP rerun):
+
+```bash
+python -m experiments.animate results/layout_diversity-993d1b8 gp-vs-nn    # one rule beside nearest neighbour
+python -m experiments.animate results/layout_diversity-993d1b8 hypothesis  # A against B, uniform and clustered maps
+```
+
+`gp-vs-nn` shades each unvisited city by the rule's priority, so you can see
+each decision. `hypothesis` shows nearest neighbour and both conditions' rules
+on a uniform and a clustered map. Runs and maps are chosen by fixed rules, not
+by eye: the median run of each condition, on the map whose result is closest
+to the median. The videos illustrate the results; the statistical evidence is
+in the benchmark report. Options: `--condition`, `--layout`, `--cities`,
+`--fps`.
+
 ## AI declaration
 
 We used AI tools to assist with parts of the code implementation, test creation and debugging. The tools provided suggestions and drafts, we reviewed and tested the material, changed or rejected suggestions that did not fit our requirements. We made the final design decisions using our own judgment, including the research question, GP approach, fitness adaptation, experimental setup, and interpretation of results.
