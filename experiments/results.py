@@ -1,5 +1,3 @@
-"""Reading a results directory written by run.py, and writing CSV tables."""
-
 from __future__ import annotations
 
 import csv

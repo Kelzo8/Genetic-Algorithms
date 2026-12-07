@@ -1,9 +1,3 @@
-"""Tests for initialisation, variation and selection.
-
-Randomised operators are checked over many seeds: whatever random choices
-are made, the output must be a valid tree within the depth limits.
-"""
-
 import random
 from collections import Counter
 

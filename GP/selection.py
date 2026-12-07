@@ -1,5 +1,3 @@
-"""Parent selection."""
-
 import random
 
 from .gp_config import DEFAULT_CONFIG

@@ -1,5 +1,3 @@
-"""Shared test helpers."""
-
 from dataclasses import replace
 
 from experiments.configs import SMOKE, Condition

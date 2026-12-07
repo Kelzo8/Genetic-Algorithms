@@ -1,5 +1,3 @@
-"""Tests for tree evaluation and the helpers used by the variation operators."""
-
 import json
 
 import numpy as np

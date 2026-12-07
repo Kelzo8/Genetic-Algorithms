@@ -1,5 +1,3 @@
-"""Behaviour of the random-search baseline."""
-
 import pytest
 
 from GP.tree import depth

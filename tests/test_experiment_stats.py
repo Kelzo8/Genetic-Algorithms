@@ -1,5 +1,3 @@
-"""Statistics shared by the analyses, checked against values worked out by hand."""
-
 import math
 
 import pytest

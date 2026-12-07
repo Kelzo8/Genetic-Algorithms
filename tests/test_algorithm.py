@@ -1,5 +1,3 @@
-"""Tests for the GP loop, its config, and the fitness cache/counter."""
-
 import math
 from dataclasses import replace
 

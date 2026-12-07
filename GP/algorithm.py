@@ -1,5 +1,3 @@
-"""The generational GP loop, independent of any particular problem."""
-
 import math
 import random
 from dataclasses import dataclass, field

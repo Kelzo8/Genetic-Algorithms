@@ -1,5 +1,3 @@
-"""Behaviour of the random map generators in tsp.datasets."""
-
 import numpy as np
 import pytest
 

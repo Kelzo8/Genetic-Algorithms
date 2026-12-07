@@ -1,14 +1,3 @@
-"""GP run settings.
-
-Every setting lives in one GPConfig object that is passed into
-genetic_programming(), so experiments can change any of them per run
-(e.g. GPConfig(tournament_size=3)) for parameter sensitivity studies,
-without editing this file.
-
-Named gp_config.py (not config.py) so it is tracked by Git: the root
-.gitignore excludes the GA's local config.py override.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

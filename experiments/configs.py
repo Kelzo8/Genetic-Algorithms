@@ -1,9 +1,3 @@
-"""Experiment definitions: conditions, maps, seeds and GP settings.
-
-Map seeds never overlap: training 1_000_000 + 1000 * run + i,
-validation 2_000_000 + i, test 3_000_000 + i.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace

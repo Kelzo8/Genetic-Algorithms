@@ -1,8 +1,3 @@
-"""Run an experiment: every (condition, seed) pair, in parallel.
-
-Writes metadata.json and runs.jsonl (one record per run, with its rule) to a new results directory.
-"""
-
 from __future__ import annotations
 
 import argparse

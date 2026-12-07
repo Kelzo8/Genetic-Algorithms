@@ -1,5 +1,3 @@
-"""Tests for the function set, in particular protected division."""
-
 import numpy as np
 import pytest
 

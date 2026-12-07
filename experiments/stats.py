@@ -1,6 +1,3 @@
-"""Statistics: descriptive summaries, Wilcoxon rank-sum (as Mann-Whitney U),
-Holm correction and the Vargha-Delaney A12 effect size."""
-
 from __future__ import annotations
 
 import itertools

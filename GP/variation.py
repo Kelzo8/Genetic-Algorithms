@@ -1,9 +1,3 @@
-"""Variation operators: subtree crossover and subtree mutation.
-
-Both reject (return the parent unchanged) any child deeper than max_depth,
-which is the bloat control.
-"""
-
 import random
 
 from .gp_config import DEFAULT_CONFIG

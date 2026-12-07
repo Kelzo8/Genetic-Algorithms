@@ -1,5 +1,3 @@
-"""The experiment design: which maps each condition and run sees."""
-
 from collections import Counter
 from dataclasses import asdict
 

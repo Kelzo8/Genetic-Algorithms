@@ -1,5 +1,3 @@
-"""Behaviour of the nearest-insertion baseline."""
-
 import itertools
 import math
 

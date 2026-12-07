@@ -1,10 +1,3 @@
-"""Default function set.
-
-Functions work on plain numbers and, if NumPy is installed, on NumPy arrays,
-so a tree can score many cases (e.g. every candidate city) in one evaluation.
-Terminal sets are problem-specific and live with each problem.
-"""
-
 import operator
 
 try:

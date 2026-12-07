@@ -1,5 +1,3 @@
-"""Evaluating saved rules on TSPLIB instances, from a tiny experiment's real output."""
-
 import csv
 import json
 

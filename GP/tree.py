@@ -9,11 +9,7 @@ def children(tree):
 
 
 def evaluate(tree, env, functions=FUNCTIONS):
-    """Evaluate an expression tree.
-
-    env maps terminal names to values, e.g. {'x': 3} or
-    {'dist_current': array([...]), ...}. Numeric terminals are constants.
-    """
+    """Evaluate an expression tree. """
     if isinstance(tree, tuple):
         op, *args = tree
         func, _arity = functions[op]

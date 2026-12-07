@@ -1,5 +1,3 @@
-"""Draw two fixed GP rules from the completed layout-diversity study."""
-
 from __future__ import annotations
 
 import argparse

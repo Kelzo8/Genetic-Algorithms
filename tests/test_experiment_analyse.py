@@ -1,5 +1,3 @@
-"""Analysis of experiment results: statistics, tables and figures."""
-
 import csv
 
 import pytest

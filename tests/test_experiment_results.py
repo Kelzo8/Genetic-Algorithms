@@ -1,5 +1,3 @@
-"""Reading a results directory, including one whose experiment is still running."""
-
 import json
 
 import pytest

@@ -1,6 +1,3 @@
-"""Animating saved rules building tours, and choosing fairly which runs and maps
-to show. Uses a tiny experiment's real output."""
-
 import imageio_ffmpeg
 import pytest
 

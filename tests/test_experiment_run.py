@@ -1,5 +1,3 @@
-"""Running experiments end to end on a tiny experiment, with no mocks."""
-
 import json
 import math
 
