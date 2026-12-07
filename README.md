@@ -41,6 +41,9 @@ Experiments are defined in `experiments/configs.py` and run with
 `experiments/run.py`, one process per CPU core:
 
 ```bash
+python -m experiments.demo                 # paired uniform/mixed live demo
+python -m experiments.demo --generations 50 # show progress through a longer run
+python -m experiments.demo --seed 7 --out /tmp/tsp-demo
 python -m experiments.run smoke             # whole pipeline in about a second
 python -m experiments.run layout_diversity  # 30 runs × 2 conditions, about 1 hour on 8 cores
 python -m experiments.run gp_study_smoke    # the GP study's pipeline in seconds
@@ -48,6 +51,15 @@ python -m experiments.run gp_study          # 30 runs × 7 conditions, about 2.5
 python -m experiments.run layout_diversity --runs 5 --workers 4
 python -m experiments.run gp_study --resume results/gp_study-<timestamp>  # after an interruption
 ```
+
+The demo runs small, paired GP jobs for uniform-only and uniform-plus-clustered
+training. Both use the same GP seed, validation maps, and display map. It prints
+training progress, compares both final tours with nearest neighbour, and shows
+the full study's 30-run comparison from the saved results. The live run is an
+illustration, not evidence for the research conclusion. It saves
+`tour_comparison.png`. Use the options to change the seed, population,
+generations, or output directory. Pass the generation count as
+`--generations 50`, not as a bare `50`.
 
 The experiments (all defined in `experiments/configs.py`):
 

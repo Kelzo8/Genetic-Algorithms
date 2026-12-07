@@ -24,6 +24,66 @@ The clustered 50-city result passes our statistical check (adjusted p = 0.0067)
 with a large effect (A12 = 0.75 [3]). The all-map result and the other five
 test groups do not.
 
+## What the best individual rules looked like
+
+Each run produced one rule. The rule scores every unvisited city, and the
+constructor chooses the city with the highest score. The diagrams show the
+best individual run in each condition when averaged over the 60 generated test
+maps. The rule in each run was selected using validation maps before it was
+tested. We use the test results here only to describe the best observed runs,
+not to choose the rules used in the experiment.
+
+| Training setup | Run | Mean test GP/nearest-neighbour ratio |
+| --- | ---: | ---: |
+| Uniform-only | 23 | 0.925 |
+| Uniform and clustered | 14 | 0.928 |
+
+Both rules beat nearest neighbour on average in their test maps. These are
+individual runs, not evidence that uniform-only training is better. Across
+all 30 runs, mixed training was slightly better on average, but the overall
+difference was not statistically significant.
+
+Green nodes are GP functions, blue nodes are distance features, and yellow
+nodes are constants. `D_cn` is the current-to-candidate distance, `D_in` is
+the start-to-candidate distance, and `D_c` is the distance from the current
+city to the centroid of the other unvisited cities.
+
+### Uniform-only training, run 23
+
+![Best observed uniform-only rule, run 23](../results/layout_diversity-993d1b8/best_rule_A_uniform_only_seed_23.png)
+
+```text
+(((min0(min((D_cn - 1.0), min0((0.8 - D_cn)))) / D_c)
+  + (D_c + min0(((max0(max0(D_in)) - 0.2) - D_cn))))
+ / max(min(((0.8 + (D_c + min0((D_in - D_cn))))
+            / max(min(D_in, (D_in - 0.4)), sqrt(D_cn))),
+           ((0.7 - max0(D_c)) - max0(D_c))),
+       sqrt(D_c)))
+```
+
+**How it works:** for every city it could visit next, the rule combines the
+three distances using the operations shown above. The constructor visits the
+city with the highest score, then calculates new distances for the next step.
+
+### Uniform and clustered training, run 14
+
+![Best observed mixed-training rule, run 14](../results/layout_diversity-993d1b8/best_rule_B_mixed_seed_14.png)
+
+```text
+((D_c + (0.2 - ((min0(D_in) - max(D_cn, (D_c - 1.0))) + D_cn)))
+ + (D_in + ((D_c - max(neg(max(D_cn, 0.4)), sqrt(D_cn)))
+            + ((D_c - max(min0(0.9), max(D_cn, 0.4)))
+               + (D_c + (D_c + (0.2 - sqrt(D_cn))))))))
+```
+
+**How it works:** it does the same job, but the evolved calculation is
+different. It scores each possible next city from its distances and visits the
+highest-scoring one. In both rules, a higher score means the GP prefers that
+city next, not that the whole tour is guaranteed to be optimal.
+
+The exact expressions and run measurements are recorded in
+[`runs.jsonl`](../results/layout_diversity-993d1b8/runs.jsonl).
+
 ## Related work and our choice of benchmarks
 
 **Classic heuristics.** Johnson and McGeoch [5] give the standard experimental

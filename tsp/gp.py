@@ -105,7 +105,7 @@ def training_score(training_instances, terminal_set, config) -> CachedFitness:
     ))
 
 
-def _evolve(score, terminal_set, functions, seed, config):
+def _evolve(score, terminal_set, functions, seed, config, progress_callback=None):
     rng = random.Random(seed)
     population = ramped_half_and_half(terminal_set, functions, config, rng)
 
@@ -118,6 +118,13 @@ def _evolve(score, terminal_set, functions, seed, config):
         candidates.append(population[best_index])
         history.append(population_fitness[best_index])
         evaluations_history.append(len(score))
+        if progress_callback is not None:
+            progress_callback(
+                generation,
+                config.generations,
+                population_fitness[best_index],
+                len(score),
+            )
         if generation == config.generations:
             break
 
@@ -170,8 +177,13 @@ def run_tsp_gp(
     validation_instances: Iterable[TSPInstance],
     seed: int,
     config: TSPGPConfig = DEFAULT_TSP_GP_CONFIG,
+    progress_callback: Callable[[int, int, float, int], None] | None = None,
 ) -> TSPGPResult:
-    """Evolve one rule and select its final form using validation instances."""
+    """Evolve one rule and select its final form using validation instances.
+
+    If provided, progress_callback receives generation, total generations,
+    best training fitness, and the number of distinct fitness evaluations.
+    """
     training_instances = tuple(training_instances)
     validation_instances = tuple(validation_instances)
     if not training_instances:
@@ -196,7 +208,9 @@ def run_tsp_gp(
     start_time = time.perf_counter()
     terminal_set = tsp_terminals()
     score = training_score(training_instances, terminal_set, config)
-    evolution = _evolve(score, terminal_set, FUNCTIONS, seed, config)
+    evolution = _evolve(
+        score, terminal_set, FUNCTIONS, seed, config, progress_callback
+    )
     selected_rule, validation_score, validation_evaluations = select_validation_rule(
         evolution.candidates, validation_instances, terminal_set, FUNCTIONS
     )
