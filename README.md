@@ -10,7 +10,7 @@ python exercises/symbolic_regression_gp.py  # first standalone GP (symbolic regr
 ```
 
 OneMax's default settings are in `exercises/config.example.py`. To use local
-settings, copy it to `exercises/config.py` and edit that file; it is ignored by Git.
+settings, copy it to `exercises/config.py` and edit that file. It is ignored by Git.
 
 ## Setup
 
@@ -22,7 +22,7 @@ python -m pip install -r requirements.txt
 
 ## Genetic programming
 
-The GP engine lives in the `GP/` package; each problem is a separate package
+The GP engine lives in the `GP/` package. Each problem is a separate package
 that supplies its own terminals and fitness function. Run everything from the
 repository root:
 
@@ -48,7 +48,7 @@ python -m experiments.run gp_study --resume results/gp_study-<timestamp>  # afte
 The experiments (all defined in `experiments/configs.py`):
 
 - `layout_diversity`: the main question. Condition A trains on 10 uniform
-  maps, condition B on 5 uniform + 5 clustered; both are tested on unseen
+  maps, condition B on 5 uniform + 5 clustered. Both are tested on unseen
   uniform and clustered maps of 50, 100 and 200 cities.
 - `gp_study`: GP against random search with the same evaluation budget
   (14,480 distinct trees, the mean used by condition A's GP runs), a
@@ -60,8 +60,11 @@ The experiments (all defined in `experiments/configs.py`):
 
 ### Results
 
-Committed in `results/` with their tables and figures (30 runs per condition;
+Committed in `results/` with their tables and figures (30 runs per condition,
 lengths are GP / nearest-neighbour, lower is better).
+
+See the [test and benchmark report](docs/benchmark_report.md) for the full
+statistical analysis, interpretation, literature context, and limitations.
 
 - [`layout_diversity-993d1b8`](results/layout_diversity-993d1b8): both
   conditions beat nearest neighbour on every test group. Adding clustered
@@ -72,7 +75,7 @@ lengths are GP / nearest-neighbour, lower is better).
   the same budget (median 0.897 vs 0.926) and is significantly better on TSPLIB
   (median gap 18.5% vs 19.6%, Holm p = 0.036, A12 = 0.28), but not on the
   generated test maps after Holm correction. No sensitivity or ablation
-  setting differs significantly from the default; population 100 matches it
+  setting differs significantly from the default. Population 100 matches it
   at half the evaluations.
 
 To add or change a configuration, edit `experiments/configs.py`: each
@@ -82,7 +85,7 @@ rate, depth limits, fitness) or use `method="random_search"` with a `budget`.
 ### Reproducing our results
 
 Every run is reproducible from its seed. Run `r` of every condition uses
-seed `r` (0-29) for GP and its training maps; validation and test maps have
+seed `r` (0-29) for GP and its training maps. Validation and test maps have
 fixed seeds (see the top of `experiments/configs.py`). Each results
 directory's `metadata.json` records the settings and the git commit that
 produced it. To reproduce a results directory, check out that commit and run
@@ -119,14 +122,14 @@ The comparison uses a Wilcoxon rank-sum test with Holm correction across the
 test groups, and the Vargha–Delaney A12 effect size.
 
 To test an experiment's saved rules on TSPLIB instances (12 instances,
-51-280 cities, in `tsp/data/tsplib/`; about ten seconds, no GP rerun):
+51-280 cities, in `tsp/data/tsplib/`, about ten seconds, no GP rerun):
 
 ```bash
 python -m experiments.tsplib_eval results/<experiment>-<timestamp>
 ```
 
 Each rule builds its tour on the instance fitted to the 0-100 training square
-(shape unchanged); tours are measured with TSPLIB's rounded distances on the
+(shape unchanged). Tours are measured with TSPLIB's rounded distances on the
 original coordinates, so gaps to the published optima are exact. This writes
 `tsplib_runs.csv`, `tsplib_summary.csv`, `tsplib_comparison.csv` and
 `tsplib_gaps.png`.
