@@ -12,16 +12,17 @@ these results that it is better overall.
 
 The main score is the GP tour length divided by the nearest-neighbour tour
 length. A score of **0.94** means the GP tour was about **6% shorter** than the
-nearest-neighbour tour on average. A score below 1 is better than nearest
-neighbour. Lower is better.
+nearest-neighbour tour. A score below 1 is better than nearest neighbour.
+Lower is better. The table shows the median (middle) score of the 30 runs.
 
-| Test maps | Uniform-only training | Mixed training | What we found |
+| Test maps | Uniform-only training (median) | Mixed training (median) | What we found |
 | --- | ---: | ---: | --- |
 | All 60 maps | 0.945 | 0.943 | No reliable overall difference |
 | Clustered, 50 cities | 0.965 | 0.955 | Mixed training did better |
 
-The clustered 50-city result passes our statistical check. The all-map result
-does not. The other five test groups also show no reliable difference.
+The clustered 50-city result passes our statistical check (adjusted p = 0.0067)
+with a large effect (A12 = 0.75 [3]). The all-map result and the other five
+test groups do not.
 
 ## What we ran
 
@@ -41,8 +42,8 @@ tour lengths as a reference.
 
 We used the GP settings from our design: population 200, 100 generations,
 crossover 1.0, mutation 0.02, and maximum depth 8. GP run seeds were 0 to 29.
-Map seeds, settings, and the code version are recorded in the result folders'
-`metadata.json` files.
+Map seeds are fixed in `experiments/configs.py`, so every run sees the same
+validation and test maps.
 
 ## What the graphs show
 
@@ -50,10 +51,10 @@ Map seeds, settings, and the code version are recorded in the result folders'
 
 ![Layout experiment convergence](../results/layout_diversity-993d1b8/convergence.png)
 
-The horizontal axis is the generation. The vertical axis is the best
-GP/nearest-neighbour score found so far on the training maps. Lower is better.
-The solid line is the middle result across the 30 runs. The shaded band shows
-the middle half of the runs.
+The horizontal axis is the generation. The vertical axis is the score of the
+best rule in that generation on the training maps, so it can rise slightly.
+Lower is better. The solid line is the middle result across the 30 runs. The
+shaded band shows the middle half of the runs.
 
 This graph shows that GP improved its rules while training. It does **not**
 show which setup is better on unseen maps, because A and B trained on different
@@ -77,10 +78,16 @@ winner.
 
 ## TSPLIB results
 
-On the 12 TSPLIB problems, default GP's middle result was an 18.5% gap above
-the published optimum. The mean gap was 18.0%. The best run's gap was 10.7%,
-and the worst run's gap was 21.8%. GP beat nearest neighbour on all 30 overall
-run results. It beat nearest insertion on 15 of 30.
+TSPLIB [2] is a standard library of TSP problems with published optimal tour
+lengths. On its 12 problems we used, uniform-only GP's median result was an
+18.5% gap above the published optimum (best run 10.7%, worst 21.8%), against
+25.7% for nearest neighbour and 18.6% for nearest insertion. Mixed training's
+median gap was 16.8%, but no single problem showed a reliable difference.
+
+**Where GP fails.** On the 10 problems up to 150 cities, most runs beat nearest
+neighbour. On the two largest, tsp225 and a280, only 5 of 30 runs beat it. Our
+rules were trained on maps of 20 to 50 cities and do not scale well to much
+larger problems.
 
 ![TSPLIB tour gaps](../results/gp_study/tsplib_gaps.png)
 
@@ -97,7 +104,8 @@ We compared GP with random search using the same budget of 14,480 distinct
 rules per run. On generated test maps, GP's middle score was 0.945 and random
 search's was 0.949. The difference was not reliable after accounting for the
 several comparisons we made. On TSPLIB, GP had a lower middle gap than random
-search, 18.5% versus 19.6%, and that difference passed the statistical check.
+search, 18.5% versus 19.6%, and that difference passed the statistical check
+(adjusted p = 0.036, A12 = 0.28).
 
 We also changed the population size, mutation rate, maximum depth, and fitness
 one at a time. None of these changes produced a reliable improvement on the
@@ -114,9 +122,9 @@ setting is left out because its score uses a different scale.
 ## What “adjusted p” means
 
 We compared the two setups across seven test groups. When many comparisons are
-made, a result can look meaningful by chance. The adjusted p-value accounts
-for making these seven checks. Smaller values mean stronger evidence of a real
-difference. We used 0.05 as the cut-off.
+made, a result can look meaningful by chance. The adjusted p-value (Holm's
+method [4]) accounts for making these seven checks. Smaller values mean
+stronger evidence of a real difference. We used 0.05 as the cut-off.
 
 For clustered 50-city maps, the adjusted p-value is **0.0067**, which is below
 0.05. For all maps, it is **0.8118**, which is above 0.05. This does not prove
@@ -140,29 +148,42 @@ The result folders contain all run records and tables:
   fitness comparison, and TSPLIB results
 
 The summary tables include Mann–Whitney U comparisons, adjusted p-values, and
-the A12 effect size. The full seed and code-version records are in each
-folder's `metadata.json`.
+the A12 effect size. Each run's seed is in `runs.jsonl`, and the code version
+is in `metadata.json`.
 
-The saved test run reported **219 tests passed** at commit `84ec2e4`. The GP
-pipeline smoke check also completed successfully. We did not rerun tests to
-write this report.
+All **219 unit tests pass** (`python -m pytest`) on the current code. The
+smoke experiment (`python -m experiments.run smoke`) also runs the whole
+pipeline successfully.
 
 ## How this relates to published work
 
 Gil-Gala et al. [1] evolved TSP next-city rules and tested them on 70 Euclidean
 TSPLIB problems, using 49 for training and 21 for testing. They reported tour
 quality over 30 executions and compared with nearest neighbour, nearest
-insertion, other GP rules, and known solutions. They found evolved rules
-outperformed classic heuristics on parts of their test set. Their competitive
-ensembles did better still, with extra computation.
+insertion, other GP rules, and known solutions. Their best evolved rule beat
+both nearest neighbour and nearest insertion on 20 of their 21 test problems.
+Their competitive ensembles did better still, with extra computation.
 
-Our GP rules use the same general idea of evolving a next-city scoring rule.
-We use one rule at a time, generated maps for the main study, and
-GP/nearest-neighbour fitness. The paper used TSPLIB maps for training and
-testing and inverse mean tour length as fitness. We therefore cannot make a
-direct numerical comparison with its reported results. Our TSPLIB results
-instead compare our tours with published optimum lengths on the same named
-problems.
+Our rules use the same three inputs and a similar budget (about 15,000
+distinct rules per run). Unlike the paper, we train on generated maps rather
+than TSPLIB, and use GP/nearest-neighbour fitness rather than inverse mean tour
+length.
+
+Two problems, eil51 and ch130, are in both test sets. The table gives the gap
+above the optimal tour (their figures are from their Table 8).
+
+| Method | eil51 | ch130 |
+| --- | ---: | ---: |
+| Their nearest neighbour | 32.0% | 25.7% |
+| Their best GP rule | 12.5% | 9.1% |
+| Our nearest neighbour | 20.0% | 24.0% |
+| Our median GP run | 8.9% | 11.3% |
+
+Our median run beats their best rule on eil51, and loses on ch130. Their
+nearest-neighbour tours are longer than ours, probably from a different start
+city or distance rounding, so the gaps are only roughly comparable. Their
+rules were also trained on TSPLIB problems of up to thousands of cities, which
+likely explains why ours stop beating nearest neighbour on large problems.
 
 The generated-map result applies to our map generator and tested city sizes.
 It does not prove mixed training will help for every TSP map. Our parameter
