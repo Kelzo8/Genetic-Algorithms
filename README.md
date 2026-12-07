@@ -69,6 +69,8 @@ lengths are GP / nearest-neighbour, lower is better).
 
 See the [test and benchmark report](docs/benchmark_report.md) for the full
 statistical analysis, interpretation, literature context, and limitations.
+See [design and architecture](docs/architecture.md) for the module diagrams,
+GP design, parameter choices, and documented changes from the earlier plan.
 
 - [`layout_diversity-993d1b8`](results/layout_diversity-993d1b8): both
   conditions beat nearest neighbour on every test group. Adding clustered
