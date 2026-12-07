@@ -14,8 +14,7 @@ settings, copy it to `exercises/config.py` and edit that file. It is ignored by 
 
 ## Setup
 
-Requires Python 3.13. Our results were produced with Python 3.13.3 and
-3.13.18, and the exact library versions are pinned in `requirements.txt`.
+Requires Python 3.13. Our results were produced with Python 3.13.3, and the exact library versions are pinned in `requirements.txt`.
 
 ```bash
 python -m venv .venv
