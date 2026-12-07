@@ -146,3 +146,13 @@ We score every tree on the same set of training maps for the whole run, instead 
 [7] D. S. Johnson and L. A. McGeoch, “Experimental analysis of heuristics for the STSP,” in *The Traveling Salesman Problem and Its Variations*, G. Gutin and A. P. Punnen, Eds. Boston, MA, USA: Kluwer, 2002, pp. 369–443.
 
 [8] J. R. Koza, *Genetic Programming: On the Programming of Computers by Means of Natural Selection*. Cambridge, MA, USA: MIT Press, 1992.
+
+# 7/12/26 — Implementation and experiments
+
+We built the TSP system around one main idea: instead of evolving a route for one map, GP evolves a rule for choosing the next city. At each step, the rule scores the unvisited cities using their distances from the current city, the start city, and the remaining cities. The constructor picks the highest-scoring city and repeats until the tour returns to the start.
+
+We used the GP approach described by Gil-Gala et al. for the tree representation, ramped half-and-half initialisation, one-point crossover, subtree mutation, and survivor selection. We kept the project’s planned adaptation to fitness: each rule is scored by its average tour length relative to nearest neighbour, with lower ratios being better. We used validation maps to select a final rule for each run, keeping test maps separate from rule selection.
+
+We ran the uniform-only and mixed-layout experiments, then compared GP with random search, tested several GP settings, and evaluated saved rules on TSPLIB instances. We also ran a quick pipeline check and the test suite, 219 tests passed at that point. The analysis did not show a reliable overall benefit from mixed-layout training. It did show a significant improvement on clustered 50-city test maps, so our result is more limited than the broad improvement we originally hoped for. The GP study also found no statistically significant improvement from the tested parameter changes or the fitness ablation over the default settings.
+
+This work turned the design from the presentation into a complete, reproducible implementation and gave us results to discuss.
