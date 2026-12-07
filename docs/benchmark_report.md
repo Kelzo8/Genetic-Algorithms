@@ -24,6 +24,39 @@ The clustered 50-city result passes our statistical check (adjusted p = 0.0067)
 with a large effect (A12 = 0.75 [3]). The all-map result and the other five
 test groups do not.
 
+## Related work and our choice of benchmarks
+
+**Classic heuristics.** Johnson and McGeoch [5] give the standard experimental
+study of TSP heuristics. They tested on three kinds of problem: random uniform
+maps, random clustered maps, and TSPLIB [2]. They measured tour quality as the
+average percentage above the Held-Karp lower bound, which is just below the
+optimum. Nearest neighbour's tours settle at about 23% above the bound on large
+uniform maps. Every heuristic does clearly worse on clustered maps, and TSPLIB
+results lie between the two [5, Fig. 1.6].
+
+**Evolved heuristics.** Gil-Gala et al. [1] used GP to evolve next-city scoring
+rules from three distance inputs, then combined rules into ensembles. They
+trained on 49 Euclidean TSPLIB problems and tested on 21 others (51 to 1,889
+cities), with 30 runs per setup. They reported tour length and the gap to the
+best known tour, against nearest neighbour and nearest insertion. Their best
+rule beat both on 20 of the 21 test problems. Training on fewer, smaller
+problems gave their worst test results.
+
+**Statistics.** Arcuri and Briand [6] advise comparing randomised algorithms
+over many independent runs with the Mann–Whitney U test, which does not assume
+normally distributed results, and the Vargha–Delaney A12 effect size [3].
+
+**How this shaped our choices.** Our three problems follow Johnson and
+McGeoch's three classes. Clustered maps are known to be harder, so they test
+whether a rule generalises. TSPLIB gives published optima and lets us compare
+with Gil-Gala et al. We use their method, inputs and baselines. Our generated
+maps have no known optimum, so we score them against nearest neighbour instead.
+On TSPLIB we report the gap to the optimum, as they did. Their finding that
+the training data matters supports our research question about the choice of
+training maps. Our nearest-neighbour tours
+average 25.7% above the TSPLIB optima, in line with Johnson and McGeoch's
+figures, which suggests our baseline is implemented correctly.
+
 ## What we ran
 
 We ran each setup 30 times. Each run trained one GP rule and selected its
@@ -191,19 +224,12 @@ All **219 unit tests pass** (`python -m pytest`) on the current code. The
 smoke experiment (`python -m experiments.run smoke`) also runs the whole
 pipeline successfully.
 
-## How this relates to published work
+## Comparison with published results
 
-Gil-Gala et al. [1] evolved TSP next-city rules and tested them on 70 Euclidean
-TSPLIB problems, using 49 for training and 21 for testing. They reported tour
-quality over 30 executions and compared with nearest neighbour, nearest
-insertion, other GP rules, and known solutions. Their best evolved rule beat
-both nearest neighbour and nearest insertion on 20 of their 21 test problems.
-Their competitive ensembles did better still, with extra computation.
-
-Our rules use the same three inputs and a similar budget (about 15,000
-distinct rules per run). Unlike the paper, we train on generated maps rather
-than TSPLIB, and use GP/nearest-neighbour fitness rather than inverse mean tour
-length.
+We compare with Gil-Gala et al. [1]. Our rules use the same three inputs and a
+similar budget (about 15,000 distinct rules per run). Unlike the paper, we
+train on generated maps rather than TSPLIB, and use GP/nearest-neighbour
+fitness rather than inverse mean tour length.
 
 Two problems, eil51 and ch130, are in both test sets. The table gives the gap
 above the optimal tour (their figures are from their Table 8).
@@ -240,3 +266,10 @@ settings.
    Statistics*, vol. 25, no. 2, pp. 101–132, 2000.
 4. S. Holm, “A simple sequentially rejective multiple test procedure,”
    *Scandinavian Journal of Statistics*, vol. 6, no. 2, pp. 65–70, 1979.
+5. D. S. Johnson and L. A. McGeoch, “Experimental analysis of heuristics for
+   the STSP,” in *The Traveling Salesman Problem and Its Variations*, G. Gutin
+   and A. P. Punnen, Eds. Boston, MA, USA: Kluwer, 2002, pp. 369–443.
+6. A. Arcuri and L. Briand, “A practical guide for using statistical tests to
+   assess randomized algorithms in software engineering,” in *Proc. 33rd Int.
+   Conf. Software Engineering (ICSE)*, 2011, pp. 1–10.
+   [doi:10.1145/1985793.1985795](https://doi.org/10.1145/1985793.1985795).
