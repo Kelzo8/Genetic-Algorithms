@@ -171,23 +171,23 @@ computational effort consistent across runs.
 
 | Setting | Main value | Rationale |
 | --- | ---: | --- |
-| Population size | 200 | Matches the presentation and reference method settings [1] |
-| Generations | 100 | Matches the presentation and reference method settings [1] |
-| Crossover rate | 1.0 | Every pair receives crossover before mutation, as in the presented method [1] |
-| Mutation rate | 0.02 per child | Matches the presentation and reference method settings [1] |
-| Maximum tree depth | 8 | Limits tree growth and keeps rules manageable |
-| Initial tree depths | 2 to 4 | Starts with varied rules without making the initial trees too large |
-| Grow terminal probability | 0.3 | Lets Grow trees stop early and vary in shape |
-| Mutation subtree depth | 2 | Limits the size of the newly inserted subtree |
-| Survivor tournament size | 2 | Selects the second survivor from a small sample of parent and child candidates |
-| Runs per condition | 30 | Measures variation across independent random seeds |
+| Population size | 200 | Gil-Gala et al.'s value [1, Table 3]. It gives about 15,000 distinct rules per run, a similar budget to theirs |
+| Generations | 100 | Gil-Gala et al.'s value [1, Table 3]. Most of the improvement comes in the first 25 generations, and later gains are small (see the convergence graphs in the benchmark report) |
+| Crossover rate | 1.0 | Gil-Gala et al.'s value [1, Table 3]. Every pair is crossed over; mutation then adds small changes |
+| Mutation rate | 0.02 per child | Gil-Gala et al.'s value [1, Table 3]. A low rate, because crossover already changes every pair |
+| Maximum tree depth | 8 | Close to Gil-Gala et al.'s limit of 255 nodes [1], which is the size of a full binary tree of depth 8. Small rules are also easier to read |
+| Initial tree depths | 2 to 4 | Ramped half-and-half over several depths gives varied starting shapes [2, 3] while keeping first rules small |
+| Grow terminal probability | 0.3 | Lets Grow trees stop early, so they differ in shape from Full trees |
+| Mutation subtree depth | Up to 2 | Keeps mutation a small change, so it does not undo what crossover has built |
+| Survivor tournament size | 2 | A small tournament: a weak parent or child can still survive, which keeps some variety in the population |
+| Runs per condition | 30 | The minimum the assignment brief requires. Independent seeds show how much results vary from run to run |
 
-The population, generation, crossover, mutation, and depth settings follow
-the presentation and reference method where specified. Initialisation details
-and tournament size are implementation choices used in both conditions. The
-parameter study tested population sizes 100 and 400, mutation 0.1, and depth
-17. Those alternatives did not show a reliable improvement on the generated
-test maps.
+We checked the main settings with a sensitivity study (see the benchmark
+report). Population sizes 100 and 400, mutation rate 0.1, and maximum depth 17
+(a common limit since Koza [2]) gave no reliable improvement on the generated
+test maps. Population 100 did about as well as 200 with half the evaluations.
+So the default settings are a reasonable choice, though not proven to be the
+best.
 
 ## Validation and final-rule selection
 
