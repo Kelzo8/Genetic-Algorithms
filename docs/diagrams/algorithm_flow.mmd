@@ -1,0 +1,23 @@
+---
+config:
+  theme: neutral
+  flowchart:
+    wrappingWidth: 320
+---
+flowchart TD
+    A["Generate 10 training maps from seed s<br/>20-50 cities; A: uniform; B: 5 uniform + 5 clustered"]
+    B["Ramped half-and-half:<br/>200 random rules, depth 2-4"]
+    C["Score every rule on the training maps<br/>(build a tour with each rule; see below)"]
+    D["Keep the generation's best rule as a candidate"]
+    E{"Generation 100<br/>reached?"}
+    F["Shuffle the population into 100 pairs"]
+    G["One-point crossover of each pair, rate 1.0<br/>a child deeper than 8 is replaced by its parent"]
+    H["Subtree mutation of each child, rate 0.02"]
+    I["Two survivors per pair: the better child,<br/>and the winner of a size-2 tournament<br/>among both parents and the other child"]
+    J["Score the 101 candidates<br/>on 10 fixed validation maps"]
+    K["Selected rule:<br/>the best candidate on validation"]
+    L["Test on 60 unseen maps (50, 100, 200 cities)<br/>and 12 TSPLIB instances, against<br/>nearest neighbour and nearest insertion"]
+
+    A --> B --> C --> D --> E
+    E -- no --> F --> G --> H --> I --> C
+    E -- yes --> J --> K --> L

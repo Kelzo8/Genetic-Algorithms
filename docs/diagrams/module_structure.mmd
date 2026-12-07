@@ -1,0 +1,31 @@
+---
+config:
+  theme: neutral
+  layout: elk
+  flowchart:
+    wrappingWidth: 320
+---
+flowchart TB
+    runner["<b>Experiment runner</b><br/>experiments/run.py, configs.py"]
+    analysis["<b>Analysis</b><br/>experiments/analyse.py, tsplib_eval.py,<br/>stats.py, plots.py, results.py"]
+    search["<b>Search</b><br/>tsp/gp.py, random_search.py"]
+    fitness["<b>Rule evaluation</b><br/>tsp/fitness.py, constructor.py,<br/>features.py, primitives.py"]
+    baselines["<b>Baselines</b><br/>tsp/baselines.py"]
+    problem["<b>TSP maps</b><br/>tsp/instance.py, datasets.py, tsplib.py"]
+    engine["<b>GP engine</b><br/>GP/algorithm.py, tree.py, initialisation.py,<br/>variation.py, selection.py"]
+    symreg["<b>Sanity check</b><br/>symreg/"]
+    results[("results/")]
+    tsplibdata[("TSPLIB data")]
+
+    runner --> search
+    runner --> problem
+    runner -- "writes" --> results
+    analysis -- "reads" --> results
+    analysis --> baselines
+    search --> fitness
+    search --> engine
+    fitness --> engine
+    fitness --> baselines
+    baselines --> problem
+    problem --> tsplibdata
+    symreg --> engine

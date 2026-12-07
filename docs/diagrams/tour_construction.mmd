@@ -1,0 +1,17 @@
+---
+config:
+  theme: neutral
+  flowchart:
+    wrappingWidth: 320
+---
+flowchart LR
+    S["Start at city 0"]
+    T["For each unvisited city, compute<br/>D_cn: distance from the current city<br/>D_in: distance from the start city<br/>D_c: distance from the current city to the<br/>centroid of the other unvisited cities"]
+    U["Evaluate the rule:<br/>one priority per unvisited city"]
+    V["Move to the city with<br/>the highest priority"]
+    W{"Unvisited<br/>cities left?"}
+    X["Return to city 0;<br/>tour length / nearest-neighbour length"]
+
+    S --> T --> U --> V --> W
+    W -- yes --> T
+    W -- no --> X
