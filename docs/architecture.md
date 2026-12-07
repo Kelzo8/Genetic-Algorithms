@@ -22,8 +22,18 @@ Each training map has a random city count from 20 to 50. Both conditions use
 the same 10 validation maps, balanced between uniform and clustered layouts,
 and the same 60 test maps. The test set has 10 maps for each combination of
 layout (uniform or clustered) and city count (50, 100, or 200). Each condition
-has 30 runs with seeds 0 to 29. Map seeds are recorded separately in the
-experiment metadata.
+has 30 runs with seeds 0 to 29. Map seeds are fixed formulas in
+`experiments/configs.py`, so every run sees the same validation and test maps.
+
+## Programming language
+
+We used Python 3.13. Our results were produced with Python 3.13.3 and 3.13.18.
+NumPy lets us score every candidate city in one step, which keeps the many
+tour constructions fast enough for 30 runs per condition. SciPy provides the
+Mann–Whitney U test, and matplotlib draws the charts. No evolutionary
+computation framework is used; all GP parts are written in this repository.
+The exact library versions are pinned in `requirements.txt`, and the README
+gives the setup commands.
 
 ## Module and component structure
 
@@ -138,6 +148,18 @@ For each pair:
 
 Mutation is applied after crossover. The two probabilities are not competing
 choices.
+
+### Survival
+
+Each pair of parents is replaced by two survivors, so the population stays at
+200:
+
+1. The child with the better fitness always survives.
+2. The second survivor is chosen by a size-2 tournament among both parents and
+   the other child.
+
+The better child keeps the search moving forward. The tournament lets a good
+parent survive when the other child is worse.
 
 ## Termination and parameter settings
 
