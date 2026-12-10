@@ -171,9 +171,9 @@ computational effort consistent across runs.
 
 | Setting | Main value | Rationale |
 | --- | ---: | --- |
-| Population size | 200 | Gil-Gala et al.'s value [1, Table 3]. It gives about 15,000 distinct rules per run, a similar budget to theirs |
-| Generations | 100 | Gil-Gala et al.'s value [1, Table 3]. Most of the improvement comes in the first 25 generations, and later gains are small (see the convergence graphs in the benchmark report) |
-| Crossover rate | 1.0 | Gil-Gala et al.'s value [1, Table 3]. Every pair is crossed over; mutation then adds small changes |
+| Population size | 200 | Gil-Gala et al.'s value [1]. It gives about 15,000 distinct rules per run, a similar budget to theirs |
+| Generations | 100 | Gil-Gala et al.'s value [1]. Most of the improvement comes in the first 25 generations, and later gains are small (see the convergence graphs in the benchmark report) |
+| Crossover rate | 1.0 | Gil-Gala et al.'s value [1]. Every pair is crossed over; mutation then adds small changes |
 | Mutation rate | 0.02 per child | Gil-Gala et al.'s value [1, Table 3]. A low rate, because crossover already changes every pair |
 | Maximum tree depth | 8 | Close to Gil-Gala et al.'s limit of 255 nodes [1], which is the size of a full binary tree of depth 8. Small rules are also easier to read |
 | Initial tree depths | 2 to 4 | Ramped half-and-half over several depths gives varied starting shapes [2, 3] while keeping first rules small |
