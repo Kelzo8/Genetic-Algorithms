@@ -1,3 +1,8 @@
+# One TSP map: just the (x, y) coordinates of its cities. Everything else uses
+# this class: the map generators and TSPLIB loader create instances, while the
+# constructor, baselines and fitness read their distances and tour lengths.
+# Instances are frozen and the coordinates read-only, so a map cannot change
+# during a run, which keeps fitness deterministic and the cache valid.
 from dataclasses import dataclass
 
 import numpy as np

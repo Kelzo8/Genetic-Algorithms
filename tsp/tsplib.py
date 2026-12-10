@@ -15,7 +15,6 @@ from .instance import TSPInstance
 DATA_DIR = Path(__file__).parent / "data" / "tsplib"
 
 # Optimal tour lengths from TSPLIB's list of best known solutions
-# (tsp/TSP-BEST.html on the site above), checked 3 December 2026.
 OPTIMA = {
     "eil51": 426,
     "berlin52": 7542,

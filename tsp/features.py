@@ -1,8 +1,14 @@
 import numpy as np
 
 FEATURES = ("D_cn", "D_in", "D_c")
+#D_cn: current city → candidate
+#D_in: start city → candidate
+#D_c: current city → centroid of unvisited cities excluding the candidate
 
 
+
+# Computes the rule's three inputs for every candidate at once, as NumPy arrays,
+# so the tree is evaluated once per step rather than once per city.
 def feature_arrays(
     coordinates: np.ndarray,
     distances: np.ndarray,

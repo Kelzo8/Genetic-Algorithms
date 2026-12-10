@@ -38,6 +38,8 @@ def make_fitness_function(
         nearest_lengths.append(length)
     nearest_lengths = tuple(nearest_lengths)
 
+    # Mean GP/NN tour-length ratio over the training maps (lower is better);
+    # any invalid tour or numeric error scores inf so a broken tree never wins.
     def fitness(tree) -> float:
         try:
             ratios = []

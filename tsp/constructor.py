@@ -19,6 +19,8 @@ class Step:
     selected: int
 
 
+# Greedy tour construction: at each step, score every unvisited city with the
+# tree and move to the highest. Yields each decision so the animations can reuse it.
 def construction_steps(
     tree: object,
     instance: TSPInstance,
