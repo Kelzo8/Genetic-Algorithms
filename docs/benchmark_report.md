@@ -91,8 +91,7 @@ study of TSP heuristics. They tested on three kinds of problem: random uniform
 maps, random clustered maps, and TSPLIB [2]. They measured tour quality as the
 average percentage above the Held-Karp lower bound, which is just below the
 optimum. Nearest neighbour's tours settle at about 23% above the bound on large
-uniform maps. Every heuristic does clearly worse on clustered maps, and TSPLIB
-results lie between the two [5, Fig. 1.6].
+uniform maps. 
 
 **Evolved heuristics.** Gil-Gala et al. [1] used GP to evolve next-city scoring
 rules from three distance inputs, then combined rules into ensembles. They
