@@ -1,3 +1,14 @@
+"""MP4 animations of saved rules building tours on the generated test maps.
+
+gp-vs-nn:    one rule beside nearest neighbour; unvisited cities are shaded by
+             the rule's priority, so each decision is visible.
+hypothesis:  nearest neighbour and the two conditions' rules on a uniform and
+             a clustered map, all building at once.
+
+Runs and maps are chosen by fixed rules, never by eye: the median run of a
+condition, and the map whose result is closest to the median result.
+"""
+
 from __future__ import annotations
 
 import argparse

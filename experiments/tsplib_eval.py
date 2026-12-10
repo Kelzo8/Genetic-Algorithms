@@ -1,3 +1,9 @@
+"""Test an experiment's saved rules on TSPLIB instances with known optima.
+
+Rules run on the map fitted to the 0-100 square; tours are measured with
+TSPLIB's rounded distances.
+"""
+
 from __future__ import annotations
 
 import argparse

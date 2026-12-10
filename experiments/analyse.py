@@ -1,3 +1,8 @@
+"""Analyse an experiment's results: statistics tables and figures.
+
+Each run is measured by its mean GP/NN tour-length ratio (below 1.0 beats nearest neighbour).
+"""
+
 from __future__ import annotations
 
 import argparse
