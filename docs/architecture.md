@@ -42,18 +42,28 @@ gives the setup commands.
 | Component | Main files | Responsibility |
 | --- | --- | --- |
 | Experiment setup and runner | `experiments/configs.py`, `experiments/run.py` | Define conditions, settings, seeds and maps, run each condition, save results |
-| TSP search | `tsp/gp.py`, `tsp/random_search.py` | Evolve rules, track validation candidates, select the final rule, provide random-search comparison |
+| TSP search | `tsp/gp.py`, `tsp/random_search.py` | Run the pair-breeding loop on the training maps, select the final rule on the validation maps, provide random-search comparison |
 | TSP rule evaluation | `tsp/fitness.py`, `tsp/constructor.py`, `tsp/features.py`, `tsp/primitives.py` | Score a rule, construct tours, calculate features and evaluate the expression tree |
 | TSP maps and distances | `tsp/instance.py`, `tsp/datasets.py`, `tsp/tsplib.py` | Represent maps, generate uniform and clustered maps, read TSPLIB instances |
 | Baselines | `tsp/baselines.py` | Construct nearest-neighbour and nearest-insertion tours |
-| Reusable GP functions | `GP/initialisation.py`, `GP/tree.py`, `GP/variation.py`, `GP/selection.py` | Provide tree creation and operations, mutation, and tournament selection |
+| GP engine (problem-independent) | `GP/pair_breeding.py`, `GP/algorithm.py`, `GP/initialisation.py`, `GP/tree.py`, `GP/variation.py`, `GP/selection.py` | Provide the two search loops (Gil-Gala et al.'s pair breeding, and a generic loop), tree creation and operations, crossover, mutation, and tournament selection |
 | Results and analysis | `experiments/results.py`, `experiments/analyse.py`, `experiments/stats.py`, `experiments/plots.py`, `experiments/tsplib_eval.py` | Save and read results, calculate statistics, create charts, evaluate TSPLIB tours |
 
-The main TSP evolution loop is in `tsp/gp.py`. It reuses tree and operator
-functions from `GP/`, but does not call the generic loop in `GP/algorithm.py`.
-The TSP loop has its own crossover order and survivor process. The generic GP
-loop remains available for other problems and is used by the symbolic
-regression sanity check in `symreg/`.
+The `GP/` engine has two search loops, and neither contains any TSP code.
+`GP/pair_breeding.py` is Gil-Gala et al.'s loop: random pairing, crossover
+then mutation, and their survivor rule. The TSP uses it through `tsp/gp.py`,
+which adds only the TSP fitness and the validation step. `GP/algorithm.py` is
+a generic loop with tournament selection and elitism. The two loops need
+different settings classes, because crossover and mutation mean different
+things in each: in the generic loop they are alternative ways to make a child,
+so their rates must add up to at most 1; in pair breeding every pair is
+crossed over and each child may then also be mutated.
+
+A new problem supplies only its terminals, function set and fitness function,
+and can use either loop without touching `tsp/`. The symbolic regression
+example in `symreg/` shows this, and a test checks that `GP/` and `symreg/`
+never load TSP code. The README's "Adding a new problem" section gives the
+steps.
 
 ## Flow of one GP run
 
@@ -236,6 +246,12 @@ NN-normalised fitness is the documented adaptation from Gil-Gala et al.'s
 inverse mean-tour-length fitness. The validation set makes final-rule
 selection separate from test evaluation. We report this protocol explicitly
 so test maps remain held out.
+
+After submission, we were asked whether adding symbolic regression would be
+easy or would interfere with the TSP code. In response, we moved the
+pair-breeding loop from `tsp/gp.py` into `GP/pair_breeding.py`, so any
+problem can use it. We confirmed that this left the results unchanged: rerun
+runs match the saved records exactly.
 
 ## References
 

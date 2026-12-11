@@ -18,9 +18,45 @@ that supplies its own terminals and fitness function. See the
 together and the flow of one GP run. Run everything from the repository root:
 
 ```bash
-python -m symreg.main     # symbolic regression sanity check (seed in GP/gp_config.py)
+python -m symreg.main     # symbolic regression example (seed in GP/gp_config.py)
 python -m pytest          # unit tests
 ```
+
+### Adding a new problem
+
+The engine in `GP/` knows nothing about the TSP, so a new problem does not
+touch `tsp/`. A problem needs only:
+
+1. **Terminals**: the inputs and constants a tree can use, e.g. `['x', 1, 2]`.
+2. **A function set**: use `GP.primitives.FUNCTIONS` (`+ - * / neg`) or define
+   your own, as `tsp/primitives.py` does.
+3. **A fitness function**: `fitness(tree) -> float`, lower is better. Evaluate
+   the tree with `GP.tree.evaluate(tree, {"x": value}, functions)`. It must be
+   deterministic, because each distinct tree is scored only once.
+
+Then run either of the engine's two search loops:
+
+```python
+from GP import GPConfig, genetic_programming
+from GP.pair_breeding import PairBreedingConfig, evolve
+from GP.primitives import FUNCTIONS
+
+# Generic loop: tournament selection, elitism, stops early at target_fitness.
+result = genetic_programming(fitness, terminals, FUNCTIONS, GPConfig(seed=0))
+print(result.best, result.best_fitness)
+
+# Gil-Gala et al.'s pair breeding, as used for the TSP: not elitist, so it
+# returns the best tree of every generation for you to choose from.
+result = evolve(fitness, terminals, FUNCTIONS, PairBreedingConfig(), seed=0)
+print(result.candidates[-1], result.generation_history[-1])
+```
+
+[`symreg/`](symreg/) is a complete example in under 70 lines:
+`problem.py` holds the data and terminals, `fitness.py` the mean absolute
+error, and `main.py` runs the generic loop. `tests/test_pair_breeding.py`
+also solves it with pair breeding, and
+`tests/test_problem_independence.py` checks that `GP/` and `symreg/` never
+load TSP code.
 
 ## TSP experiments
 
