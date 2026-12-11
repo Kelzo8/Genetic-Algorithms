@@ -131,9 +131,6 @@ def test_maps(experiment: ExperimentConfig) -> list[MapSpec]:
     ]
 
 
-test_maps.__test__ = False  # tell pytest this is not a test
-
-
 # Journal.md, 23/11/26: condition A trains on 10 uniform maps; condition B on
 # 5 uniform + 5 clustered. Everything else is shared.
 LAYOUT_DIVERSITY = ExperimentConfig(
