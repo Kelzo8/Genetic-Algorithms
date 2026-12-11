@@ -279,7 +279,7 @@ The summary tables include Mann–Whitney U comparisons, adjusted p-values, and
 the A12 effect size. Each run's seed is in `runs.jsonl`, and the code version
 is in `metadata.json`.
 
-All **229 unit tests pass** (`python -m pytest`) on the current code. The
+All **262 unit tests pass** (`python -m pytest`) on the current code. The
 smoke experiment (`python -m experiments.run smoke`) also runs the whole
 pipeline successfully.
 
