@@ -74,9 +74,24 @@ def one_point_crossover(parent1, parent2, config, rng):
     return child1, child2
 
 
-# One breeding step (Gil-Gala et al.): crossover, then maybe mutate each child.
-# Two survivors replace the two parents: the better child always, plus the
-# winner of a small tournament among both parents and the other child.
+# Gil-Gala et al.'s survivor rule: two survivors replace the two parents. The
+# better child always survives, plus the winner of a small tournament among
+# both parents and the other child.
+def select_survivors(parent1, parent2, child1, child2, score, tournament_size, rng):
+    """Return the better child and the tournament winner."""
+    if score(child1) <= score(child2):
+        better_child, other_child = child1, child2
+    else:
+        better_child, other_child = child2, child1
+
+    pool = [parent1, parent2, other_child]
+    pool_fitness = [score(tree) for tree in pool]
+    second_survivor = tournament_selection(pool, pool_fitness, tournament_size, rng)
+    return better_child, second_survivor
+
+
+# One breeding step (Gil-Gala et al.): crossover, then maybe mutate each child,
+# then the survivor rule.
 def breed_pair(parent1, parent2, score, terminal_set, functions, config, rng):
     """Crossover, mutate both offspring, then apply the survivor rule."""
     if rng.random() < config.crossover_rate:
@@ -89,17 +104,8 @@ def breed_pair(parent1, parent2, score, terminal_set, functions, config, rng):
     if rng.random() < config.mutation_rate:
         child2 = subtree_mutation(child2, terminal_set, functions, config, rng)
 
-    if score(child1) <= score(child2):
-        better_child, other_child = child1, child2
-    else:
-        better_child, other_child = child2, child1
-
-    pool = [parent1, parent2, other_child]
-    pool_fitness = [score(tree) for tree in pool]
-    second_survivor = tournament_selection(
-        pool, pool_fitness, config.tournament_size, rng
-    )
-    return better_child, second_survivor
+    return select_survivors(parent1, parent2, child1, child2, score,
+                            config.tournament_size, rng)
 
 
 # The fitness used during evolution: NN ratio (or raw length for the ablation)
