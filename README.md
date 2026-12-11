@@ -1,17 +1,5 @@
 # Genetic-Algorithms
 
-## Exercises
-
-Early standalone exercises live in `exercises/`. They don't use the GP engine.
-
-```bash
-python exercises/onemax_ga.py               # GA on OneMax
-python exercises/symbolic_regression_gp.py  # first standalone GP (symbolic regression)
-```
-
-OneMax's default settings are in `exercises/config.example.py`. To use local
-settings, copy it to `exercises/config.py` and edit that file. It is ignored by Git.
-
 ## Setup
 
 Requires Python 3.13. Our results were produced with Python 3.13.3, and the exact library versions are pinned in `requirements.txt`.

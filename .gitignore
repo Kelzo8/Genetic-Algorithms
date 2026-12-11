@@ -1,5 +1,3 @@
-# Local configuration overrides
-/exercises/config.py
 __pycache__/
 *.py[cod]
 
