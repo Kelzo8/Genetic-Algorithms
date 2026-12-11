@@ -156,3 +156,31 @@ We used the GP approach described by Gil-Gala et al. for the tree representation
 We ran the uniform-only and mixed-layout experiments, then compared GP with random search, tested several GP settings, and evaluated saved rules on TSPLIB instances. We also ran a quick pipeline check and the test suite, 219 tests passed at that point. The analysis did not show a reliable overall benefit from mixed-layout training. It did show a significant improvement on clustered 50-city test maps, so our result is more limited than the broad improvement we originally hoped for. The GP study also found no statistically significant improvement from the tested parameter changes or the fitness ablation over the default settings.
 
 This work turned the design from the presentation into a complete, reproducible implementation and gave us results to discuss.
+
+# 11/12/26 — Feedback and changes
+
+## Feedback received
+
+- We were asked about extensibility: if we wanted to add symbolic regression to the repository, would it be easy, or would it interfere with the TSP code?
+
+## Our answer
+
+- Adding symbolic regression is easy, and `symreg/` already does it. It supplies only its data, terminals and fitness function (mean absolute error) and runs on the GP engine in `GP/`.
+- It does not interfere with the TSP code. Nothing in `GP/` or `symreg/` imports from `tsp/`, and each problem has its own function set (`GP/primitives.py` and `tsp/primitives.py`), so changing one problem cannot change the other's results.
+- We found one weakness. Gil-Gala et al.'s breeding loop (random pairing, crossover then mutation, and the survivor rule) was in `tsp/gp.py`, although it contained no TSP code. A new problem that wanted this loop would have had to import it from `tsp/`.
+
+## Changes made
+
+- Moved the breeding loop into `GP/pair_breeding.py`, with its own settings class. `tsp/gp.py` now contains only the TSP fitness, the validation step and the TSP settings. The engine now offers two loops: the generic one in `GP/algorithm.py` and Gil-Gala et al.'s.
+- Kept the two settings classes separate on purpose. In the generic loop, crossover and mutation are alternative ways of making a child, so their rates must add up to at most 1. In Gil-Gala et al.'s loop, every pair is crossed over and each child may then be mutated, so crossover 1.0 with mutation 0.02 is valid.
+- Checked that the move did not change any results. Seeded runs gave identical output before and after, and a rerun of one full run from our main experiment matched its saved record exactly.
+- Added tests showing the engine works for other problems: pair breeding solves the symbolic regression problem, and a test checks that `GP/` and `symreg/` never load any TSP code.
+- Added an "Adding a new problem" section to the README, with `symreg/` as the example, and updated the architecture document and module diagram.
+- Removed `exercises/`, our Week 1 learning exercises, as they are not part of the project.
+
+## Other changes
+
+- Restored the module docstrings that our 7/12 clean-up had removed. Four experiment scripts read them for their command-line help, so `experiments.run`, `analyse`, `animate` and `tsplib_eval` had stopped running. Our saved results were produced before the clean-up and were not affected.
+- Added tests that run each of these commands end to end, so this kind of break is now caught by the test suite.
+- Reviewed our tests against Khorikov's *Unit Testing* and Farley's *Modern Software Engineering*. We replaced tests that checked how the code worked internally (mocked calls, call counts) with tests of its results, removed test-only code from `experiments/configs.py`, and merged duplicate tests.
+- Added comments to the TSP code to explain how a rule builds and scores a tour.
