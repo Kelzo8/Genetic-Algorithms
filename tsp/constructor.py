@@ -39,16 +39,19 @@ def construction_steps(
 
     for _ in range(instance.n_cities - 1):
         candidates = np.flatnonzero(unvisited)  # ascending city index
+        # Features change as the tour moves, so recompute them every step.
         features = feature_arrays(instance.coordinates, distances, current_city,
                                   start_city, candidates)
         env = {name: features[name] for name in used}
+        # Score every candidate at once.
         priorities = np.asarray(evaluate(tree, env, functions), dtype=float)
         if priorities.shape != candidates.shape:
+            # A tree with no features (e.g. just 0.7) returns one number.
             priorities = np.broadcast_to(priorities, candidates.shape)
         if not np.isfinite(priorities).all():
             # NaN scores rank lowest; argmax then breaks ties by city index.
             priorities = np.nan_to_num(priorities, nan=-np.inf)
-        selected = int(candidates[int(np.argmax(priorities))])
+        selected = int(candidates[int(np.argmax(priorities))])  # highest score wins
         yield Step(current_city, candidates, priorities, selected)
         unvisited[selected] = False
         current_city = selected
