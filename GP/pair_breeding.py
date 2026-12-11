@@ -17,8 +17,7 @@ from dataclasses import dataclass
 from .algorithm import FitnessEvaluator
 from .initialisation import ramped_half_and_half
 from .selection import tournament_selection
-from .tree import depth, get_subtree, node_paths, replace_subtree
-from .variation import subtree_mutation
+from .variation import one_point_crossover, subtree_mutation
 
 
 @dataclass(frozen=True)
@@ -67,21 +66,6 @@ def check_config(config: PairBreedingConfig) -> None:
         raise ValueError("initialization depths must be within max_depth")
 
 
-# Crossover: swap one random subtree between two parents, making two children.
-# A child deeper than max_depth is replaced by its parent (bloat control).
-def one_point_crossover(parent1, parent2, config, rng):
-    """Swap one randomly selected subtree between the parent trees."""
-    path1 = rng.choice(list(node_paths(parent1)))
-    path2 = rng.choice(list(node_paths(parent2)))
-    child1 = replace_subtree(parent1, path1, get_subtree(parent2, path2))
-    child2 = replace_subtree(parent2, path2, get_subtree(parent1, path1))
-    if depth(child1) > config.max_depth:
-        child1 = parent1
-    if depth(child2) > config.max_depth:
-        child2 = parent2
-    return child1, child2
-
-
 # The survivor rule: two survivors replace the two parents. The better child
 # always survives, plus the winner of a small tournament among both parents
 # and the other child.
@@ -103,7 +87,7 @@ def select_survivors(parent1, parent2, child1, child2, score, tournament_size, r
 def breed_pair(parent1, parent2, score, terminals, functions, config, rng):
     """Crossover, mutate both offspring, then apply the survivor rule."""
     if rng.random() < config.crossover_rate:
-        child1, child2 = one_point_crossover(parent1, parent2, config, rng)
+        child1, child2 = one_point_crossover(parent1, parent2, config.max_depth, rng)
     else:
         child1, child2 = parent1, parent2
 

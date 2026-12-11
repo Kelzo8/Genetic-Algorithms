@@ -2,29 +2,12 @@ import random
 
 import pytest
 
-from GP.initialisation import random_tree
-from GP.pair_breeding import (PairBreedingConfig, evolve, one_point_crossover,
-                              select_survivors)
+from GP.pair_breeding import PairBreedingConfig, evolve, select_survivors
 from GP.primitives import FUNCTIONS
-from GP.tree import depth
-from helpers import TERMINALS, is_valid_tree
 from symreg.fitness import fitness as symreg_fitness
 from symreg.problem import TERMINALS as SYMREG_TERMINALS
 
 SMALL = PairBreedingConfig(population_size=40, generations=15)
-
-
-# --- Crossover ---------------------------------------------------------------
-
-@pytest.mark.parametrize("seed", range(20))
-def test_crossover_children_are_valid_trees_within_max_depth(seed):
-    rng = random.Random(seed)
-    parent1 = random_tree(4, "full", TERMINALS, rng=rng)
-    parent2 = random_tree(4, "full", TERMINALS, rng=rng)
-
-    children = one_point_crossover(parent1, parent2, PairBreedingConfig(max_depth=5), rng)
-
-    assert all(is_valid_tree(child) and depth(child) <= 5 for child in children)
 
 
 # --- The survivor rule ---------------------------------------------------------

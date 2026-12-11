@@ -3,15 +3,28 @@ from collections import Counter
 
 import pytest
 
-from GP.gp_config import GPConfig
+from GP.gp_config import GPConfig, TreeSettings
 from GP.initialisation import ramped_half_and_half, random_tree
+from GP.pair_breeding import PairBreedingConfig
 from GP.selection import tournament_selection
-from GP.tree import depth
-from GP.variation import subtree_crossover, subtree_mutation
+from GP.tree import depth, size
+from GP.variation import one_point_crossover, subtree_crossover, subtree_mutation
 
 from helpers import TERMINALS, is_valid_tree
 
 SEEDS = range(200)
+
+
+@pytest.mark.parametrize("config", [GPConfig(), PairBreedingConfig()],
+                         ids=["generic loop", "pair breeding"])
+def test_both_loops_settings_provide_what_the_shared_tree_functions_read(config):
+    assert isinstance(config, TreeSettings)
+
+    population = ramped_half_and_half(TERMINALS, config=config, rng=random.Random(0))
+    child = subtree_mutation(population[0], TERMINALS, config=config, rng=random.Random(0))
+
+    assert len(population) == config.population_size
+    assert depth(child) <= config.max_depth
 
 
 @pytest.mark.parametrize("d", [0, 1, 3, 5])
@@ -63,6 +76,24 @@ def test_crossover_rejects_too_deep_child():
     for seed in SEEDS:
         child = subtree_crossover(p1, p2, max_depth=1, rng=random.Random(seed))
         assert depth(child) <= 1
+
+
+def test_one_point_crossover_children_are_valid_and_within_max_depth():
+    rng = random.Random(3)
+    for _ in SEEDS:
+        p1 = random_tree(4, 'full', TERMINALS, rng=rng)
+        p2 = random_tree(4, 'full', TERMINALS, rng=rng)
+        children = one_point_crossover(p1, p2, max_depth=5, rng=rng)
+        assert all(is_valid_tree(c) and depth(c) <= 5 for c in children)
+
+
+def test_one_point_crossover_swaps_subtrees_so_no_nodes_are_gained_or_lost():
+    rng = random.Random(4)
+    for _ in SEEDS:
+        p1 = random_tree(3, 'grow', TERMINALS, rng=rng)
+        p2 = random_tree(3, 'grow', TERMINALS, rng=rng)
+        child1, child2 = one_point_crossover(p1, p2, max_depth=100, rng=rng)
+        assert size(child1) + size(child2) == size(p1) + size(p2)
 
 
 def test_mutation_valid_and_within_max_depth():
