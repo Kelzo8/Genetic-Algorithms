@@ -4,9 +4,17 @@ import math
 import numpy as np
 import pytest
 
-from tsp.baselines import nearest_insertion_tour
+from tsp.baselines import nearest_insertion_tour, nearest_neighbour_tour
 from tsp.datasets import generate_map
 from tsp.instance import TSPInstance
+
+
+def test_nearest_neighbour_always_moves_to_the_closest_unvisited_city():
+    # Rectangle 0 (0,0), 1 (3,0), 2 (3,4), 3 (0,4): from 0, city 1 is 3 away
+    # (2 is 5, 3 is 4); from 1, city 2 is 4 away (3 is 5); then 3.
+    rectangle = TSPInstance(np.array([[0, 0], [3, 0], [3, 4], [0, 4]], dtype=float))
+
+    assert nearest_neighbour_tour(rectangle) == [0, 1, 2, 3, 0]
 
 
 def optimal_length(instance):

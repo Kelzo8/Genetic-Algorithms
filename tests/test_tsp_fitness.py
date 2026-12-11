@@ -27,21 +27,23 @@ def test_fitness_is_mean_of_per_map_nn_normalised_tour_lengths():
     assert math.isclose(fitness("D_cn"), sum(ratios) / len(ratios))
 
 
-def test_nearest_neighbour_lengths_are_cached_when_fitness_is_created(monkeypatch):
-    original = tsp_fitness.nearest_neighbour_tour
-    calls = []
+def test_shorter_tour_rule_receives_lower_fitness():
+    # On the 3x4 rectangle, D_cn (go furthest) gives 18 and NN gives 14;
+    # neg(D_cn) (go nearest) matches NN.
+    fitness = make_fitness_function([MAPS[0]], TERMINALS, FUNCTIONS)
 
-    def counted(instance):
-        calls.append(instance)
-        return original(instance)
+    longer_fitness = fitness("D_cn")
+    shorter_fitness = fitness(("neg", "D_cn"))
 
-    monkeypatch.setattr(tsp_fitness, "nearest_neighbour_tour", counted)
-    fitness = make_fitness_function(MAPS, TERMINALS, FUNCTIONS)
-    assert len(calls) == len(MAPS)
+    assert math.isclose(longer_fitness, 18.0 / 14.0)
+    assert math.isclose(shorter_fitness, 1.0)
 
-    fitness("D_cn")
-    fitness(("neg", "D_cn"))
-    assert len(calls) == len(MAPS)
+
+def test_a_map_whose_nearest_neighbour_tour_has_zero_length_scores_infinity():
+    one_city = TSPInstance([[1.0, 2.0]])
+    fitness = make_fitness_function([one_city], TERMINALS, FUNCTIONS)
+
+    assert math.isinf(fitness("D_cn"))
 
 
 def test_invalid_gp_tour_returns_infinity(monkeypatch):

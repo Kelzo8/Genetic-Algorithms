@@ -36,6 +36,13 @@ def test_clustered_map_keeps_every_city_inside_the_map(spread):
     assert np.all(instance.coordinates < 100.0)
 
 
+def test_uniform_map_is_reproducible_from_its_seed():
+    first = generate_uniform_map(12, seed=123)
+    second = generate_uniform_map(12, seed=123)
+
+    np.testing.assert_array_equal(first.coordinates, second.coordinates)
+
+
 def test_clustered_map_is_reproducible_from_its_seed():
     first = generate_clustered_map(40, seed=123)
     second = generate_clustered_map(40, seed=123)
