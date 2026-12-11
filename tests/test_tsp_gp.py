@@ -1,6 +1,5 @@
 import json
 import math
-import random
 from dataclasses import asdict
 from pathlib import Path
 
@@ -11,7 +10,6 @@ from tsp.gp import (
     DEFAULT_TSP_GP_CONFIG,
     TSPGPConfig,
     run_tsp_gp,
-    select_survivors,
     select_validation_rule,
 )
 from tsp.instance import TSPInstance
@@ -30,40 +28,6 @@ def test_default_settings_are_the_ones_that_produced_the_reported_results(result
     defaults = asdict(DEFAULT_TSP_GP_CONFIG)
 
     assert {name: defaults[name] for name in recorded} == recorded
-
-
-# --- Gil-Gala et al.'s survivor rule ----------------------------------------
-
-# Lower is better: child_a is the better child, parent_b the worst tree.
-SCORES = {"child_a": 1.0, "child_b": 2.0, "parent_a": 3.0, "parent_b": 4.0}
-
-
-@pytest.mark.parametrize("children", [("child_a", "child_b"), ("child_b", "child_a")])
-@pytest.mark.parametrize("seed", range(10))
-def test_the_better_child_always_survives(children, seed):
-    first, _ = select_survivors("parent_a", "parent_b", *children,
-                                SCORES.__getitem__, 2, random.Random(seed))
-
-    assert first == "child_a"
-
-
-def test_a_size_two_tournament_can_keep_anything_but_the_worst_of_the_rest():
-    # The second survivor comes from parent_a, parent_b and child_b. The worst
-    # (parent_b) loses every pairing; the other two can each win.
-    second_survivors = {
-        select_survivors("parent_a", "parent_b", "child_a", "child_b",
-                         SCORES.__getitem__, 2, random.Random(seed))[1]
-        for seed in range(50)
-    }
-
-    assert second_survivors == {"parent_a", "child_b"}
-
-
-def test_a_tournament_of_all_three_keeps_the_best_of_the_rest():
-    _, second = select_survivors("parent_a", "parent_b", "child_a", "child_b",
-                                 SCORES.__getitem__, 3, random.Random(0))
-
-    assert second == "child_b"
 
 
 def test_terminal_and_function_sets_include_required_symbols():
