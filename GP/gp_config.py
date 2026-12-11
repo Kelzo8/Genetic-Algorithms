@@ -1,6 +1,27 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
+
+
+@runtime_checkable
+class TreeSettings(Protocol):
+    """The settings the shared tree functions read: ramped_half_and_half()
+    and subtree_mutation(). Any config passed to them must provide these;
+    GPConfig and PairBreedingConfig both do."""
+
+    @property
+    def population_size(self) -> int: ...
+    @property
+    def min_init_depth(self) -> int: ...
+    @property
+    def max_init_depth(self) -> int: ...
+    @property
+    def max_depth(self) -> int: ...
+    @property
+    def mutation_subtree_depth(self) -> int: ...
+    @property
+    def terminal_prob(self) -> float: ...
 
 
 @dataclass(frozen=True)

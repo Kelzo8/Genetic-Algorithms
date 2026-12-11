@@ -1,6 +1,6 @@
 import random
 
-from .gp_config import DEFAULT_CONFIG
+from .gp_config import DEFAULT_CONFIG, TreeSettings
 from .primitives import FUNCTIONS
 
 
@@ -25,7 +25,7 @@ def random_tree(depth, method, terminals, functions=FUNCTIONS,
 
 
 def ramped_half_and_half(terminals, functions=FUNCTIONS,
-                         config=DEFAULT_CONFIG, rng=random):
+                         config: TreeSettings = DEFAULT_CONFIG, rng=random):
     """Generate the initial population using full and grow methods """
 
     depths = range(config.min_init_depth, config.max_init_depth + 1)
