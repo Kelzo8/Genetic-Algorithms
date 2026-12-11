@@ -59,6 +59,8 @@ class _EvolutionResult:
     evaluations_history: list[int]
 
 
+# Crossover: swap one random subtree between two parents, making two children.
+# A child deeper than max_depth is replaced by its parent (bloat control).
 def one_point_crossover(parent1, parent2, config, rng):
     """Swap one randomly selected subtree between the parent trees."""
     path1 = rng.choice(list(node_paths(parent1)))
@@ -72,6 +74,9 @@ def one_point_crossover(parent1, parent2, config, rng):
     return child1, child2
 
 
+# One breeding step (Gil-Gala et al.): crossover, then maybe mutate each child.
+# Two survivors replace the two parents: the better child always, plus the
+# winner of a small tournament among both parents and the other child.
 def breed_pair(parent1, parent2, score, terminal_set, functions, config, rng):
     """Crossover, mutate both offspring, then apply the survivor rule."""
     if rng.random() < config.crossover_rate:
@@ -97,6 +102,8 @@ def breed_pair(parent1, parent2, score, terminal_set, functions, config, rng):
     return better_child, second_survivor
 
 
+# The fitness used during evolution: NN ratio (or raw length for the ablation)
+# on the training maps, cached so each distinct tree is scored only once.
 def training_score(training_instances, terminal_set, config) -> CachedFitness:
     """The training fitness config.fitness names, scoring each distinct tree once."""
     return CachedFitness(make_fitness_function(
@@ -105,6 +112,9 @@ def training_score(training_instances, terminal_set, config) -> CachedFitness:
     ))
 
 
+# The evolution loop: start from ramped half-and-half, then each generation
+# shuffle the population into random pairs and breed every pair. The best tree
+# of each generation is kept as a candidate for validation.
 def _evolve(score, terminal_set, functions, seed, config, progress_callback=None):
     rng = random.Random(seed)
     population = ramped_half_and_half(terminal_set, functions, config, rng)
@@ -154,6 +164,8 @@ def _evolve(score, terminal_set, functions, seed, config, progress_callback=None
     )
 
 
+# Picks the run's final rule: the candidate that scores best on the separate
+# validation maps, which guards against rules that overfit the training maps.
 def select_validation_rule(
     candidates: Iterable[object],
     validation_instances: Iterable[TSPInstance],
@@ -172,6 +184,8 @@ def select_validation_rule(
     return candidates[best_index], scores[best_index], len(candidates)
 
 
+# Entry point for one GP run: check the settings, evolve on the training maps,
+# then select the final rule on the validation maps.
 def run_tsp_gp(
     training_instances: Iterable[TSPInstance],
     validation_instances: Iterable[TSPInstance],
